@@ -65,9 +65,10 @@ Want to personalize your About This Hack? You can now replace the macOS logo in 
 2. Drag the app to your Applications folder
 3. Launch and explore!
 4. If you get [this error](https://user-images.githubusercontent.com/79278890/111886978-4af4cb80-89a8-11eb-90c8-522a89abb48e.png) when opening
-- Open `System Preferences` and go to `Security & Privacy`
-- You'll see a notice saying About This Hack app is blocked
-- Click "Open Anyway".
+   - On macOS 13 and newer, open `System Settings` and go to `Privacy & Security`
+   - On macOS 12, open `System Preferences` and go to `Security & Privacy`
+   - You'll see a notice saying About This Hack app is blocked
+   - Click "Open Anyway".
 
 ## Building from Source
 
@@ -77,8 +78,7 @@ Open `About This Hack.xcodeproj` in Xcode and run the **About This Hack** scheme
 xcodebuild test -project "About This Hack.xcodeproj" -scheme "About This Hack" -destination platform=macOS
 ```
 
-The tests cover processor and bootloader formatting, version comparison, matching localization keys across languages, and a quick check that each hardware collector returns a value on the current Mac.
-
+The tests cover processor names, OpenCore version parsing, profiler value parsing, version comparison, tooltip trimming, GitHub release decoding, matching localization keys across English, Spanish, and French, and a quick check that the hardware collectors return values on the current Mac.
 ## Compatibility
 
 - Supports macOS 12 Monterey and newer

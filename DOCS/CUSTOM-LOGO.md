@@ -16,22 +16,23 @@ Want to personalize your About This Hack? You can now replace the macOS logo in 
 
 **New Components**
 
-- `SettingsWindowController.swift` - Manages settings UI with drag-and-drop validation
-- `CustomLogoConstants.swift` - Shared constants for logo path key and notification name
+- `Views/Settings/SettingsWindowController.swift` - Creates the Custom logo settings window (an `NSHostingController` around `SettingsView`) and places it beside the main window
+- `Views/Settings/SettingsView.swift` - SwiftUI drag-and-drop picker, plus `SettingsViewModel`, which validates the image, copies it, and handles reset
+- `Utilities/CustomLogoConstants.swift` - Shared constants: the UserDefaults key (`customLogoPath`), the copied file name (`custom-logo.png`), its Application Support location, and the `customLogoDidChange` notification name
 
 **Modified Components**
 
-- `ViewController.swift` - Checks UserDefaults for custom logo before displaying default OS image
-- `AppDelegate.swift` - Instantiates and shows Settings window
-- `Main.storyboard` - Connected Preferences menu item to showSettings action
+- `Views/Main/MainViewModel.swift` - Loads the stored custom logo when the app starts, falling back to the default OS image, and reloads it on `customLogoDidChange`
+- `Views/Main/OverviewView.swift` - Displays the logo published by `MainViewModel`
+- `AppDelegate.swift` - `showSettings(_:)` opens the settings window. The Preferences menu item is built in `buildApplicationMenu()`, so no storyboard connection is needed
 
 **Localization**
 
-- Added strings for EN, ES, FR in respective `Localizable.strings` files
+- Strings for EN, ES, and FR live in the `Localizable.strings` file for each language. See [LOCALIZATION.md](LOCALIZATION.md).
 
 ## Behavior
 
-Custom logo path persists in UserDefaults. Overview tab updates via notification when logo changes or resets. Image validation enforces PNG format and exact 1024x1024 dimensions with user feedback.
+The custom logo path persists in UserDefaults. The selected PNG is copied into Application Support, so the logo keeps working if the original file moves. The Overview tab updates through a notification when the logo changes or resets. Validation enforces PNG format and exact 1024x1024 dimensions, with feedback shown in the settings window.
 
 ## Custom logo screenshots
 

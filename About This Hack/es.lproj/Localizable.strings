@@ -1,13 +1,13 @@
-/* 
+/*
   Localizable.strings
   About This Hack
-  
+
   Spanish localization
 */
 
 /* Tooltips */
-"tooltip.sysinfo" = " Datos detallados: Hardware, Red, Software, etc.";
-"tooltip.softupd" = " Buscar e instalar actualizaciones del sistema y de seguridad";
+"tooltip.sysinfo" = "Datos detallados: Hardware, Red, Software, etc.";
+"tooltip.softupd" = "Buscar e instalar actualizaciones del sistema y de seguridad";
 
 /* Segmented Control Titles */
 "segment.title.overview" = "General";
@@ -26,7 +26,7 @@
 "log.browser.opened.mac_basics" = "Navegador abierto: Conceptos básicos de Mac";
 "log.browser.opened.mac_user_guide" = "Navegador abierto: Guía del usuario de Mac";
 "log.browser.failed" = "Error al abrir la URL: %@";
-"log.support_view.init" = "Inicializando Support View...";
+"log.support_view.init" = "Inicializando vista de soporte...";
 "log.storage.init" = "Inicializando vista de almacenamiento...";
 "log.window.shown" = "Ventana principal mostrada";
 "log.app.starting" = "Iniciando aplicación...";
@@ -83,7 +83,7 @@
 "update.alert.cant_find_extension" = "No se puede encontrar la extensión .app o .dmg en los nombres de archivos extraídos del archivo";
 "update.alert.cant_mount_dmg" = "No se puede montar el dmg";
 "update.alert.cant_copy_app" = "No se puede copiar la aplicación";
-"update.alert.cant_copy_app_detail" = "/Volumes/\"%@/%@.app\" a %@";
+"update.alert.cant_copy_app_detail" = "Origen: %@/%@.app";
 "update.alert.cant_get_min_os" = "No se puede obtener la versión mínima del SO";
 "update.alert.cant_get_min_os_detail" = "LSMinimumSystemVersion no encontrado en\n\"%@\"";
 "update.alert.update_cant_be_achieved" = "No se puede realizar la actualización";
@@ -95,9 +95,9 @@
 "update.notify.unzipping" = "Descomprimiendo archivo...";
 "update.notify.mounting_dmg" = "Intentando montar dmg...";
 "update.notify.unmounting_dmg" = "Intentando desmontar dmg...";
-"update.notify.checking_allowed" = "¿Se permite la nueva aplicación v%@...";
+"update.notify.checking_allowed" = "¿Se permite la nueva aplicación v%@?";
 "update.notify.installing" = "Instalando nueva versión...";
-"update.notify.complete" = "Actualización completa...Iniciando nueva versión...";
+"update.notify.complete" = "Actualización completa... Iniciando nueva versión...";
 
 /* Loading Indicator */
 
@@ -107,11 +107,11 @@
 "settings.logo.reset" = "Restaurar predeterminado";
 "settings.logo.custom_active" = "Logo personalizado activo";
 "settings.logo.default_active" = "Logo predeterminado activo";
-"settings.logo.reset_success" = "Logo predeterminado recuperado";
+"settings.logo.reset_success" = "Logo restablecido al predeterminado";
 "settings.logo.error.invalid" = "Archivo de imagen no válido";
 "settings.logo.error.not_png" = "La imagen debe tener formato PNG";
 "settings.logo.error.no_rep" = "No se pueden leer las dimensiones de la imagen";
-"settings.logo.error.wrong_size" = "La imagen debe tener 1024x1024 px (actual %dx%d)";
+"settings.logo.error.wrong_size" = "La imagen debe tener 1024x1024 px (actual %ldx%ld)";
 "settings.logo.success" = "Logo personalizado aplicado correctamente";
 
 /* SwiftUI Main Window */
@@ -119,8 +119,8 @@
 "overview.label.memory" = "Memoria";
 "overview.label.graphics" = "Gráficos";
 "overview.label.display" = "Pantalla";
-"overview.label.startup_disk" = "D. arranque";
-"overview.label.serial_number" = "Nº de serie";
+"overview.label.startup_disk" = "Disco de arranque";
+"overview.label.serial_number" = "Número de serie";
 "overview.label.bootloader" = "Cargador";
 "overview.button.system_report" = "Informe del sistema...";
 "overview.button.software_update" = "Actualización de software...";
@@ -154,3 +154,73 @@
 "storage.label.connection" = "Conexión";
 "storage.label.capacity" = "Capacidad";
 "main.footer" = "™ y © 2021-2026 Alexander Skula et al. Todos los derechos reservados.";
+
+/* Menus */
+"menu.settings" = "Ajustes…";
+"menu.edit" = "Edición";
+"menu.copy" = "Copiar";
+"menu.select_all" = "Seleccionar todo";
+"menu.copy_specs" = "Copiar información del sistema";
+"menu.check_updates" = "Buscar actualizaciones…";
+"menu.help_support" = "Ayuda de About This Hack";
+
+/* Overview */
+"overview.copy" = "Copiar";
+"overview.hide_serial" = "Ocultar número de serie";
+"overview.show_serial" = "Mostrar número de serie";
+
+/* Storage Details */
+"storage.internal" = "Interno";
+"storage.external" = "Externo";
+"storage.unknown_connection" = "Desconocido";
+"storage.unknown_medium" = "Unidad";
+"storage.capacity_available_format" = "%@ (%@ disponibles)";
+
+/* Display Details */
+"display.unknown" = "Pantalla desconocida";
+"display.resolution" = "Resolución:";
+"display.looks_like" = "Parece:";
+"display.size" = "Tamaño:";
+"display.inch_format" = "%@ pulgadas";
+"display.built_in" = "Integrada:";
+"display.yes" = "Sí";
+"display.no" = "No";
+"display.scale" = "Escala:";
+"display.refresh_rate" = "Frecuencia:";
+
+/* GPU Details */
+"gpu.unknown" = "GPU desconocida";
+"gpu.graphics" = "Gráficos";
+"gpu.vram" = "VRAM:";
+"gpu.vram_estimated" = "VRAM (estimada):";
+"gpu.cores" = "Núcleos:";
+"gpu.low_power" = "Bajo consumo: Sí";
+"gpu.headless" = "Sin pantalla: Sí";
+"gpu.removable" = "Extraíble: Sí";
+
+/* System Integrity Protection */
+"version.sip_enabled" = "Protección de la integridad del sistema: Activada";
+"version.sip_disabled" = "Protección de la integridad del sistema: Desactivada";
+"version.sip_partial" = "Protección de la integridad del sistema: Parcialmente desactivada";
+"version.sip_unknown" = "Protección de la integridad del sistema: Desconocida";
+
+/* Serial Number */
+"serial.unavailable" = "No disponible";
+
+/* Custom Logo Picker */
+"settings.logo.choose" = "Elegir…";
+"settings.logo.error.too_large" = "El archivo de imagen es demasiado grande (máx. %ld MB)";
+"settings.logo.error.save_failed" = "No se pudo guardar el logotipo personalizado";
+
+/* UpdateController Alerts (additional) */
+"update.alert.skip_version" = "Omitir esta versión";
+"update.alert.open_releases" = "Abrir página de lanzamientos";
+"update.alert.up_to_date" = "Todo está actualizado";
+"update.alert.up_to_date_detail" = "About This Hack %@ es la versión más reciente disponible.";
+"update.alert.readonly_detail" = "Esta copia de About This Hack no se puede actualizar en su ubicación actual (puede estar ejecutándose desde una imagen de disco o una ubicación de solo lectura). Abre la página de lanzamientos para descargarla manualmente.";
+
+/* Update Progress */
+"update.progress.title" = "Actualizando About This Hack";
+"update.progress.downloading" = "Descargando actualización…";
+"update.progress.installing" = "Instalando actualización…";
+"update.progress.cancel" = "Cancelar";
