@@ -77,7 +77,7 @@ private struct DisplayCard: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 2) {
-                Text("\(display.nativeWidth) × \(display.nativeHeight)")
+                Text(verbatim: "\(display.nativeWidth) × \(display.nativeHeight)")
                 if let refreshRate = display.refreshRate {
                     Text(String(format: "%g Hz", refreshRate))
                 }
