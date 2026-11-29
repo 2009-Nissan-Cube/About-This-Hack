@@ -8,11 +8,6 @@ enum InitGlobVar {
     /// Bundle name without the `.app` suffix. Strips only the extension, so names like `Foo.apple` stay intact.
     static let thisApplicationName = Bundle.main.bundleURL.deletingPathExtension().lastPathComponent
 
-    // Removed in Wave 2
-    static let athDirectoryURL = URL(fileURLWithPath: "/private/tmp/.ath", isDirectory: true)
-    // Removed in Wave 2
-    static let updateDirectoryURL = athDirectoryURL.appendingPathComponent("update", isDirectory: true)
-
     // Used by UpdateController
     static let athrepositoryURL = "https://github.com/2009-Nissan-Cube/About-This-Hack"
     static let latestReleaseAPIURL = "https://api.github.com/repos/2009-Nissan-Cube/About-This-Hack/releases/latest"
