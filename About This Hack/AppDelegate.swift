@@ -1,38 +1,55 @@
 import Cocoa
 import Foundation
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+@MainActor
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var mainWindowController: WindowController?
     private var settingsWindowController: SettingsWindowController?
+
+    /// Hosted by XCTest: skip the window, hardware probes, and the network update check.
+    private var isRunningTests: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
 
     override init() {
         super.init()
         ATHLogger.info(NSLocalizedString("log.app.starting", comment: "Application starting"), category: .system)
-
-        HardwareCollector.shared.loadInBackground()
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         installMainMenu()
+        // Start the probes before the window is built so they overlap AppKit window creation.
+        if !isRunningTests {
+            HardwareCollector.shared.loadInBackground()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        showMainWindow()
+        guard !isRunningTests else { return }
 
-        UpdateController.checkForUpdates()
+        showMainWindow()
+        UpdateController.checkForUpdates(userInitiated: false)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         ATHLogger.info(NSLocalizedString("log.app.terminating", comment: "Application terminating"), category: .system)
-        try? FileManager.default.removeItem(at: InitGlobVar.athDirectoryURL)
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         true
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        UpdateController.isInstalling ? .terminateCancel : .terminateNow
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        !UpdateController.isInstalling
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !(mainWindowController?.window?.isVisible ?? false) {
+            showMainWindow()
+        }
+        return true
     }
 
     private func showMainWindow() {
@@ -41,8 +58,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         mainWindowController?.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        activateApp()
         ATHLogger.info(NSLocalizedString("log.window.shown", comment: "Main window shown"), category: .ui)
+    }
+
+    private func activateApp() {
+        if #available(macOS 14.0, *) {
+            NSApp.activate()
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     private func showView(atIndex index: Int) {
@@ -62,7 +87,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         showView(atIndex: 2)
     }
 
-    @IBAction func showHelp(_ sender: Any) {
+    @objc func showSupport(_ sender: Any) {
         showView(atIndex: 3)
     }
 
@@ -72,32 +97,43 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         settingsWindowController?.showWindow(nil)
-        settingsWindowController?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        activateApp()
+    }
+
+    @objc func checkForUpdates(_ sender: Any) {
+        UpdateController.checkForUpdates(userInitiated: true)
+    }
+
+    @objc func copySystemInfo(_ sender: Any) {
+        mainWindowController?.copySystemInfo()
+    }
+
+    @objc private func openLink(_ sender: NSMenuItem) {
+        guard let string = sender.representedObject as? String, let url = URL(string: string) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        let tabActions: [Selector] = [#selector(showOverview(_:)), #selector(showDisplays(_:)), #selector(showStorage(_:)), #selector(showSupport(_:))]
+        if let action = menuItem.action, tabActions.contains(action) {
+            menuItem.state = mainWindowController?.currentTabIndex == menuItem.tag ? .on : .off
+        }
+        return true
     }
 
     private func installMainMenu() {
         let mainMenu = NSMenu(title: "")
 
-        let appMenuItem = NSMenuItem()
-        mainMenu.addItem(appMenuItem)
-        appMenuItem.submenu = buildApplicationMenu()
-
-        let viewMenuItem = NSMenuItem()
-        mainMenu.addItem(viewMenuItem)
-        viewMenuItem.submenu = buildViewMenu()
-
-        let windowMenuItem = NSMenuItem()
-        mainMenu.addItem(windowMenuItem)
         let windowMenu = buildWindowMenu()
-        windowMenuItem.submenu = windowMenu
+        let helpMenu = buildHelpMenu()
         NSApp.windowsMenu = windowMenu
-
-        let helpMenuItem = NSMenuItem()
-        mainMenu.addItem(helpMenuItem)
-        let helpMenu = NSMenu(title: L("menu.help", comment: "Help menu"))
-        helpMenuItem.submenu = helpMenu
         NSApp.helpMenu = helpMenu
+
+        for submenu in [buildApplicationMenu(), buildEditMenu(), buildViewMenu(), windowMenu, helpMenu] {
+            let menuItem = NSMenuItem()
+            menuItem.submenu = submenu
+            mainMenu.addItem(menuItem)
+        }
 
         NSApp.mainMenu = mainMenu
     }
@@ -109,13 +145,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(NSMenuItem(title: String(format: L("menu.about", comment: "About menu item"), appName),
                                    action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
                                    keyEquivalent: ""))
+        let checkForUpdatesItem = NSMenuItem(title: L("menu.check_updates", comment: "Check for Updates menu item"),
+                                             action: #selector(checkForUpdates(_:)),
+                                             keyEquivalent: "")
+        checkForUpdatesItem.target = self
+        appMenu.addItem(checkForUpdatesItem)
         appMenu.addItem(NSMenuItem.separator())
 
-        let preferences = NSMenuItem(title: L("menu.preferences", comment: "Preferences menu item"),
-                                     action: #selector(showSettings(_:)),
-                                     keyEquivalent: ",")
-        preferences.target = self
-        appMenu.addItem(preferences)
+        let settingsTitle = isAtLeastMacOS13 ? L("menu.settings", comment: "Settings menu item") : L("menu.preferences", comment: "Preferences menu item")
+        let settings = NSMenuItem(title: settingsTitle, action: #selector(showSettings(_:)), keyEquivalent: ",")
+        settings.target = self
+        appMenu.addItem(settings)
         appMenu.addItem(NSMenuItem.separator())
 
         appMenu.addItem(NSMenuItem(title: String(format: L("menu.hide", comment: "Hide app menu item"), appName),
@@ -137,22 +177,73 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return appMenu
     }
 
+    private func buildEditMenu() -> NSMenu {
+        let editMenu = NSMenu(title: L("menu.edit", comment: "Edit menu"))
+
+        // Nil target sends these to the first responder, so they work in selectable text.
+        editMenu.addItem(NSMenuItem(title: L("menu.copy", comment: "Copy menu item"),
+                                    action: #selector(NSText.copy(_:)),
+                                    keyEquivalent: "c"))
+        editMenu.addItem(NSMenuItem(title: L("menu.select_all", comment: "Select All menu item"),
+                                    action: #selector(NSText.selectAll(_:)),
+                                    keyEquivalent: "a"))
+        editMenu.addItem(NSMenuItem.separator())
+
+        let copySpecs = NSMenuItem(title: L("menu.copy_specs", comment: "Copy System Info menu item"),
+                                   action: #selector(copySystemInfo(_:)),
+                                   keyEquivalent: "c")
+        copySpecs.keyEquivalentModifierMask = [.command, .shift]
+        copySpecs.target = self
+        editMenu.addItem(copySpecs)
+
+        return editMenu
+    }
+
     private func buildViewMenu() -> NSMenu {
         let viewMenu = NSMenu(title: L("menu.view", comment: "View menu"))
-        let items: [(String, Selector, String)] = [
+        let tabs: [(String, Selector, String)] = [
             (L("segment.title.overview", comment: "Overview tab title"), #selector(showOverview(_:)), "1"),
             (L("segment.title.displays", comment: "Displays tab title"), #selector(showDisplays(_:)), "2"),
             (L("segment.title.storage", comment: "Storage tab title"), #selector(showStorage(_:)), "3"),
-            (L("segment.title.support", comment: "Support tab title"), #selector(showHelp(_:)), "4")
+            (L("segment.title.support", comment: "Support tab title"), #selector(showSupport(_:)), "4")
         ]
 
-        for item in items {
-            let menuItem = NSMenuItem(title: item.0, action: item.1, keyEquivalent: item.2)
+        // Tags match the tab indexes that `changeView(new:)` expects.
+        for (index, tab) in tabs.enumerated() {
+            let menuItem = NSMenuItem(title: tab.0, action: tab.1, keyEquivalent: tab.2)
+            menuItem.tag = index
             menuItem.target = self
             viewMenu.addItem(menuItem)
         }
 
         return viewMenu
+    }
+
+    private func buildHelpMenu() -> NSMenu {
+        let helpMenu = NSMenu(title: L("menu.help", comment: "Help menu"))
+
+        let support = NSMenuItem(title: L("menu.help_support", comment: "About This Hack Help menu item"),
+                                 action: #selector(showSupport(_:)),
+                                 keyEquivalent: "")
+        support.target = self
+        helpMenu.addItem(support)
+        helpMenu.addItem(NSMenuItem.separator())
+
+        helpMenu.addItem(linkItem(NSLocalizedString("menu.github_repo", value: "GitHub Repo", comment: "GitHub repository menu item"),
+                                  url: InitGlobVar.athrepositoryURL))
+        helpMenu.addItem(linkItem(NSLocalizedString("menu.github_issues", value: "Issues", comment: "GitHub issues menu item"),
+                                  url: InitGlobVar.athrepositoryURL + "/issues"))
+        helpMenu.addItem(linkItem(L("support.mac_user_guide", comment: "Mac User Guide menu item"),
+                                  url: InitGlobVar.MacBasicsURL))
+
+        return helpMenu
+    }
+
+    private func linkItem(_ title: String, url: String) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: #selector(openLink(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = url
+        return item
     }
 
     private func buildWindowMenu() -> NSMenu {

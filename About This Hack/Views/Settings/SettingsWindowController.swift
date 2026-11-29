@@ -1,17 +1,29 @@
 import Cocoa
 import SwiftUI
 
+@MainActor
 final class SettingsWindowController: NSWindowController {
+    private static let frameAutosaveName = "ATHSettingsWindow"
+
     convenience init() {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+        let hostingController = NSHostingController(rootView: SettingsView())
+        if #available(macOS 13.0, *) {
+            hostingController.sizingOptions = .preferredContentSize
+        }
+        let window = NSWindow(contentViewController: hostingController)
         window.title = NSLocalizedString("settings.title", comment: "Custom logo settings")
-        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.styleMask = [.titled, .closable]
+        window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         self.init(window: window)
+        windowFrameAutosaveName = Self.frameAutosaveName
     }
 
     override func showWindow(_ sender: Any?) {
-        positionNextToMainWindow()
+        // A saved frame wins. Otherwise place beside the main window, but only while the window is hidden.
+        if let window, !window.isVisible, !window.setFrameUsingName(Self.frameAutosaveName) {
+            positionNextToMainWindow()
+        }
         super.showWindow(sender)
     }
 
