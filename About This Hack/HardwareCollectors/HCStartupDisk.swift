@@ -23,6 +23,8 @@ struct VolumeSnapshot: Identifiable, Equatable, Sendable {
     let localizedLocation: String
     let isInternal: Bool
     let isStartupDisk: Bool
+    /// Bus/interconnect name such as "Apple Fabric", "PCI-Express", "SATA", "USB".
+    let protocolName: String
     /// Non-localized asset key: "SSD" or "HDD". Nil when the medium is unknown.
     let assetMediumKey: String?
 }
@@ -150,6 +152,7 @@ final class HCStartupDisk: @unchecked Sendable {
             localizedLocation: locationLabel(isInternal: device.isInternal),
             isInternal: device.isInternal,
             isStartupDisk: isStartupDisk,
+            protocolName: device.protocolName,
             assetMediumKey: assetMediumKey(for: device.mediumType)
         )
     }

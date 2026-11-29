@@ -8,16 +8,28 @@ struct DisplaysView: View {
         VStack(spacing: 0) {
             content
                 .padding(.horizontal, 28)
-                .padding(.top, 20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-            HStack {
-                Spacer()
+            Divider()
+                .padding(.horizontal, 20)
+
+            HStack(spacing: 12) {
+                if !viewModel.overview.graphics.isEmpty {
+                    Text(viewModel.overview.graphics)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(viewModel.overview.graphicsTooltip)
+                }
+
+                Spacer(minLength: 12)
+
                 Button(L("displays.button.preferences", comment: "Display Preferences button"), action: openDisplayPreferences)
                     .controlSize(.small)
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 16)
+            .padding(.vertical, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -44,9 +56,9 @@ struct DisplaysView: View {
 
     private func cardRow(_ displays: [DisplaySnapshot]) -> some View {
         let isSingle = displays.count == 1
-        return HStack(alignment: .top, spacing: 28) {
+        return HStack(alignment: .center, spacing: 32) {
             ForEach(displays) { display in
-                DisplayCard(display: display, isIMac: viewModel.overview.isIMac, isSingle: isSingle)
+                DisplayItem(display: display, isIMac: viewModel.overview.isIMac, isSingle: isSingle)
             }
         }
     }
@@ -60,53 +72,63 @@ struct DisplaysView: View {
     }
 }
 
-private struct DisplayCard: View {
+private struct DisplayItem: View {
     let display: DisplaySnapshot
     let isIMac: Bool
     let isSingle: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: isSingle ? 12 : 9) {
             Image(nsImage: namedImage(artworkName, fallback: "genericLCD"))
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
-                .frame(width: isSingle ? 140 : 108, height: isSingle ? 108 : 84)
+                .frame(width: isSingle ? 168 : 120, height: isSingle ? 124 : 90)
                 .shadow(color: Color.black.opacity(0.20), radius: 3, x: 0, y: 1)
                 .accessibilityLabel(display.name)
 
             VStack(spacing: 3) {
                 // The artwork carries the name for VoiceOver, so the text is hidden to avoid reading it twice.
                 Text(display.name)
-                    .font(.system(size: isSingle ? 14 : 13, weight: .semibold))
+                    .font(.system(size: isSingle ? 14 : 12.5, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .accessibilityHidden(true)
 
-                Text(verbatim: "\(display.nativeWidth) × \(display.nativeHeight)")
-                    .font(.system(size: 12))
+                Text(verbatim: resolutionSummary)
+                    .font(.system(size: isSingle ? 12 : 11.5))
                     .foregroundColor(.secondary)
+                    .lineLimit(1)
 
-                if let meta = metaLine {
-                    Text(meta)
+                if let refreshLine {
+                    Text(verbatim: refreshLine)
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
             }
-            .frame(maxWidth: isSingle ? 220 : 150)
+            .frame(maxWidth: isSingle ? 280 : 155)
         }
         .help(trimmedTooltip(tooltipText))
         .accessibilityElement(children: .combine)
     }
 
-    private var metaLine: String? {
+    /// Classic Apple format: "27-inch (3840 × 2160)" when physical size is known, otherwise "3840 × 2160".
+    private var resolutionSummary: String {
+        let res = "\(display.nativeWidth) × \(display.nativeHeight)"
+        guard let inches = display.diagonalInches else { return res }
+        let formatted = String(format: "%g", (inches * 10).rounded() / 10)
+        let sizeText = String(format: L("display.inch_format", comment: "Diagonal size, such as 27-inch"), formatted)
+        return "\(sizeText) (\(res))"
+    }
+
+    private var refreshLine: String? {
         var parts: [String] = []
         if let refreshRate = display.refreshRate {
             parts.append(String(format: "%g Hz", refreshRate))
         }
-        if let inches = display.diagonalInches {
-            let formatted = String(format: "%g", (inches * 10).rounded() / 10)
-            parts.append(String(format: L("display.inch_format", comment: "Diagonal size, such as 27-inch"), formatted))
+        if display.scaleFactor > 1 {
+            parts.append("HiDPI (\(String(format: "%gx", display.scaleFactor)))")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
