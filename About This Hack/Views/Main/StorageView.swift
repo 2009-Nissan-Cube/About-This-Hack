@@ -6,34 +6,8 @@ struct StorageView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if viewModel.volumes.count > 1 {
-                ScrollView(.vertical, showsIndicators: true) {
-                    VStack(spacing: 0) {
-                        ForEach(Array(viewModel.volumes.enumerated()), id: \.element.id) { index, volume in
-                            if index > 0 {
-                                Divider().padding(.horizontal, 28)
-                            }
-                            VolumeRow(
-                                volume: volume,
-                                osName: viewModel.overview.osName,
-                                onManage: index == 0 ? openStorageSettings : nil
-                            )
-                            .padding(.horizontal, 28)
-                            .padding(.vertical, 16)
-                        }
-                    }
-                }
-                .padding(.top, 8)
+            volumesContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let volume = viewModel.volumes.first {
-                VolumeRow(
-                    volume: volume,
-                    osName: viewModel.overview.osName,
-                    onManage: openStorageSettings
-                )
-                .padding(.horizontal, 32)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            }
 
             MainFooter()
                 .padding(.bottom, 12)
@@ -51,7 +25,38 @@ struct StorageView: View {
         }
     }
 
-    private func openStorageSettings() {
+    @ViewBuilder
+    private var volumesContent: some View {
+        if viewModel.volumes.count > 1 {
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(spacing: 0) {
+                    ForEach(Array(viewModel.volumes.enumerated()), id: \.element.id) { index, volume in
+                        if index > 0 {
+                            Divider().padding(.horizontal, 28)
+                        }
+                        VolumeRow(
+                            volume: volume,
+                            osName: viewModel.overview.osName,
+                            showManageButton: index == 0
+                        )
+                        .padding(.horizontal, 28)
+                        .padding(.vertical, 16)
+                    }
+                }
+            }
+            .padding(.top, 8)
+        } else if let volume = viewModel.volumes.first {
+            VolumeRow(
+                volume: volume,
+                osName: viewModel.overview.osName,
+                showManageButton: true
+            )
+            .padding(.horizontal, 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        }
+    }
+
+    static func openStorageSettings() {
         openSystemSettingsPane(
             venturaURL: "x-apple.systempreferences:com.apple.settings.Storage",
             legacyURLs: ["x-apple.systempreferences:com.apple.preferences.storage"],
@@ -65,7 +70,7 @@ struct StorageView: View {
 private struct VolumeRow: View {
     let volume: VolumeSnapshot
     let osName: String
-    let onManage: (() -> Void)?
+    let showManageButton: Bool
 
     var body: some View {
         HStack(alignment: .center, spacing: 24) {
@@ -100,10 +105,10 @@ private struct VolumeRow: View {
 
                     Spacer(minLength: 8)
 
-                    if let onManage {
+                    if showManageButton {
                         Button(
                             NSLocalizedString("storage.button.settings", value: "Storage Settings…", comment: "Storage Settings button"),
-                            action: onManage
+                            action: StorageView.openStorageSettings
                         )
                         .controlSize(.small)
                     }
