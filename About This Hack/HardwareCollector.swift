@@ -5,79 +5,67 @@
 
 import Foundation
 
-/// Loads the slow `system_profiler` reports once, in the background.
-/// Everything on first paint comes from native APIs; these reports only
-/// enrich tooltips, the memory type, and the Clover/GPU fallbacks.
-final class HardwareCollector {
+/// Warms the native hardware probes off the main thread at launch, before any window is built.
+/// `system_profiler` runs only when Metal and the IOKit PCI scan both find no GPU.
+final class HardwareCollector: @unchecked Sendable {
     static let shared = HardwareCollector()
     private init() {}
 
-    /// Posted on the main thread once the profiler reports are loaded.
+    /// Posted on the main thread once the background probes finish.
     static let dataDidLoadNotification = Notification.Name("HardwareCollectorDataDidLoad")
 
     private let lock = NSLock()
-    private var reports: [String: String] = [:]
     private var started = false
 
-    /// `system_profiler SPHardwareDataType` output without its section header.
-    var hardwareData: String? { report("SPHardwareDataType") }
+    /// Legacy. `SPHardwareDataType` is no longer spawned; native IOKit and sysctl probes replace it.
+    var hardwareData: String? { nil }
 
-    /// `system_profiler SPMemoryDataType` output without its section header.
-    var memoryData: String? { report("SPMemoryDataType") }
+    /// Legacy. `SPMemoryDataType` is no longer spawned; native sysctl probes replace it.
+    var memoryData: String? { nil }
 
-    /// `system_profiler SPDisplaysDataType` output; only loaded when Metal reports no GPU.
-    var displaysData: String? { report("SPDisplaysDataType") }
+    /// Legacy. GPU profiler output is ingested by `HCGPU` directly and never stored here.
+    var displaysData: String? { nil }
 
-    /// Contents of the OpenCore Legacy Patcher plist, if present.
-    let oclpData: String? = try? String(contentsOfFile: InitGlobVar.oclpXmlFilePath, encoding: .utf8)
-
+    /// Starts the launch probes once. Call from `applicationWillFinishLaunching`, before the window exists.
     func loadInBackground() {
         lock.lock()
-        defer { lock.unlock() }
-        guard !started else { return }
+        let alreadyStarted = started
         started = true
+        lock.unlock()
+        guard !alreadyStarted else { return }
 
-        // The first free-space query costs ~15 ms; keep it off the main thread.
-        DispatchQueue.global(qos: .userInitiated).async {
-            _ = HCStartupDisk.shared.getStartupDisk()
+        let group = DispatchGroup()
+        let background = DispatchQueue.global(qos: .userInitiated)
+
+        group.enter()
+        background.async {
+            _ = HCStartupDisk.shared.readStartupSnapshot()
+            _ = HCStartupDisk.shared.readMountedLocalVolumes()
+            group.leave()
         }
-        DispatchQueue.global(qos: .userInitiated).async { [self] in
-            var types = ["SPHardwareDataType", "SPMemoryDataType"]
+
+        group.enter()
+        background.async {
+            _ = HCGPU.shared.getGPU()
             if HCGPU.shared.needsProfilerFallback {
-                types.append("SPDisplaysDataType")
+                let result = executeProcess(
+                    executableURL: URL(fileURLWithPath: "/usr/sbin/system_profiler"),
+                    arguments: ["-json", "-timeout", "15", "SPDisplaysDataType"],
+                    timeout: 20
+                )
+                if result.succeeded {
+                    HCGPU.shared.ingestProfilerJSON(Data(result.stdout.utf8))
+                } else {
+                    ATHLogger.warning("system_profiler SPDisplaysDataType failed with status \(result.terminationStatus)",
+                                      category: .hardware, privateDetail: result.stderr)
+                }
             }
-
-            DispatchQueue.concurrentPerform(iterations: types.count) { index in
-                let output = Self.profile(types[index])
-                lock.lock()
-                reports[types[index]] = output
-                lock.unlock()
-            }
-
-            ATHLogger.info(NSLocalizedString("log.data.files_created", comment: "Data files created successfully"), category: .system)
-            DispatchQueue.main.async {
-                NotificationCenter.default.post(name: Self.dataDidLoadNotification, object: nil)
-            }
-        }
-    }
-
-    private func report(_ type: String) -> String? {
-        lock.lock()
-        defer { lock.unlock() }
-        return reports[type]?.nilIfEmpty
-    }
-
-    private static func profile(_ type: String) -> String {
-        let result = executeProcess(executableURL: URL(fileURLWithPath: "/usr/sbin/system_profiler"), arguments: [type])
-        guard result.succeeded else {
-            ATHLogger.warning("\(type) failed with status \(result.terminationStatus): \(result.combinedOutput)", category: .hardware)
-            return ""
+            group.leave()
         }
 
-        // Drop unindented section headers such as "Hardware:" and "Memory:".
-        return result.stdout
-            .components(separatedBy: .newlines)
-            .filter { !($0.hasSuffix(":") && !$0.hasPrefix(" ")) }
-            .joined(separator: "\n")
+        group.notify(queue: .main) {
+            ATHLogger.info("Hardware data loaded", category: .system)
+            NotificationCenter.default.post(name: Self.dataDidLoadNotification, object: nil)
+        }
     }
 }

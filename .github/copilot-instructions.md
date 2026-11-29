@@ -1,46 +1,57 @@
-# Copilot instructions — About This Hack
+# Copilot instructions: About This Hack
 
 Short, actionable notes to help an AI coding assistant be productive in this repo.
 
-- **Repo type & entrypoint:** macOS app (Swift + some Objective-C) located in `About This Hack/`. Open in Xcode using the `.xcodeproj` or `.xcworkspace` at repository root.
+- **Repo type & targets:** native macOS app written in Swift, using SwiftUI views inside AppKit windows. Deployment target is macOS 12.0. There is no Objective-C, no bridging header, no storyboard, and no `.xcworkspace`. Open `About This Hack.xcodeproj` in Xcode.
 
-- **Quick build & inspect commands:**
-  - List workspace schemes: `xcodebuild -list -workspace "About This Hack.xcworkspace"`
-  - Build Debug: `xcodebuild -workspace "About This Hack.xcworkspace" -scheme "About This Hack" -configuration Debug build`
-  - If unsure where the built .app is: check Xcode DerivedData or inspect `Build/Products/Debug` inside DerivedData.
-  - Use `git grep "HardwareCollector\|WindowController\|ViewController" -n` to find UI/hardware related code quickly.
+- **Build & test commands:**
+  - Build Debug: `xcodebuild -project "About This Hack.xcodeproj" -scheme "About This Hack" -configuration Debug build`
+  - Run tests: `xcodebuild test -project "About This Hack.xcodeproj" -scheme "About This Hack" -destination platform=macOS`
+  - The built `.app` is under `Build/Products/Debug` in Xcode's DerivedData.
+  - Use `git grep "HardwareCollector\|MainView\|SettingsView" -- '*.swift'` to find the UI and hardware code quickly.
 
-- **Big picture architecture:**
-  - UI and app sources live in `About This Hack/` (many files named `ViewController*.swift`, `WindowController.swift`, `ViewController.swift`). The project splits view responsibilities across multiple `ViewController*` files rather than many small view classes — when changing UI behavior search all `ViewController*` files.
-  - Hardware and system data are collected via a singleton `HardwareCollector` (see `About This Hack/HardwareCollector.swift`) which reads pre-generated data files (paths are defined in `InitGlobalVariables.swift`). The collector uses caching and a serial queue to avoid races (`getAllData()`); preserve this ordering when modifying collection logic.
-  - There is Objective‑C interop via `About This Hack-Bridging-Header.h` (imports `ObjCSIP.h`) — changing ObjC interfaces requires updating the bridging header and rebuilding.
-  - `Shell.swift` runs shell commands via `/bin/zsh` with `run(_:)` — treat all inputs as untrusted and avoid constructing commands from unsanitized user input.
+- **Entry point & lifecycle:**
+  - `About This Hack/main.swift` creates `NSApplication`, sets `AppDelegate` as its delegate, and runs it.
+  - `AppDelegate.swift` builds the main menu (`installMainMenu()`), shows the main window, and calls `UpdateController.checkForUpdates()` on launch. Its initializer calls `HardwareCollector.shared.loadInBackground()`.
+  - The View menu and Preferences item (`showSettings(_:)`) route to tabs and the settings window.
 
-- **Key files & what they show:**
-  - `About This Hack/HardwareCollector.swift` — central data aggregator and cache. Look here for display, storage, and device info logic.
-  - `About This Hack/ViewControllerDisplays.swift` — mapping of device/display names to `Assets.xcassets` image names (e.g., `LG4K`, `genericLCD`). Good example for making UI image changes.
-  - `About This Hack/WindowController.swift` — window/tab setup and `localizeSegmentedControl()` (localization applied programmatically).
-  - `Localization/LOCALIZATION.md` and `*.lproj/` — shows how strings are organized (`Localizable.strings`, `Main.strings`) and how segment titles/tooltips are localized.
-  - `About This Hack-Bridging-Header.h`, `ObjCSIP.h/.m` — Objective‑C SIP helpers; be careful when modifying system-level checks.
-  - `About_This_Hack.entitlements` and `Info.plist` — permissions and entitlements; update together when changing capabilities.
+- **Architecture map:**
+  - `Views/WindowController.swift`: `WindowController` owns the main window (580x322, frame autosave) and hosts `MainView` with an `NSHostingController`.
+  - `Views/Main/`: SwiftUI screens. `MainView` shows the four tabs (Overview, Displays, Storage, Support) through a `Picker` bound to `MainViewModel.selectedTab`. `MainViewModel` also loads the logo and listens for `.customLogoDidChange`. Other files: `OverviewView`, `DisplaysView`, `StorageView`, `SupportView`, and `SharedSwiftUIViews.swift` (`InfoRow`, `SectionTitle`, `MainFooter`, `namedImage(_:fallback:)`, the `L(_:comment:)` helper, and `trimmedTooltip(_:)`).
+  - `Views/Settings/`: `SettingsWindowController` creates the window and places it beside the main window. `SettingsView` is the drag-and-drop logo picker, and `SettingsViewModel` validates and stores the image.
+  - `HardwareCollector.swift`: the aggregator and cache. It is a singleton that loads the slow `system_profiler` reports (`SPHardwareDataType`, `SPMemoryDataType`, and `SPDisplaysDataType` only when Metal finds no GPU) once, on a background queue. It then posts `HardwareCollector.dataDidLoadNotification` on the main thread. First paint comes from native APIs, so keep that ordering when you change collection logic.
+  - `HardwareCollectors/`: one `final class` singleton per area (`HCCPU`, `HCGPU`, `HCDisplay`, `HCRAM`, `HCVersion`, `HCSerialNumber`, `HCStartupDisk`, `HCMacModel`, `HCBootloader`). They use native frameworks (IOKit, Darwin/sysctl, Metal, CoreGraphics, DiskArbitration). Prefer a native API over a new command.
+  - `Utilities/`: `Shell.swift` (`executeProcess(executableURL:arguments:timeout:)`), `ATHLogger.swift`, and `CustomLogoConstants.swift`.
+  - `Models/`: `UpdateController.swift` (GitHub release checks, download, and install), `InitGlobalVariables.swift` (`InitGlobVar`: paths and URLs), and `SystemFunctions.swift`.
+  - `Assets.xcassets`: OS and display artwork. `HCVersion.getOSImageName()` picks the OS image, and `DisplaysView.swift` maps display names to image names such as `LG4K` and `genericLCD`.
+
+- **Localization:**
+  - All strings live in `About This Hack/{en,es,fr}.lproj/Localizable.strings`. There are no `Main.strings` files.
+  - Load strings with `L("key", comment: "...")` in SwiftUI or `NSLocalizedString` in AppKit code.
+  - Every language file must have the same key set and the same format specifiers. Use `%ld` for Swift `Int` values. `LocalizationTests.testLanguagesShareKeys` checks the key sets.
+  - Validate edited files with `plutil -lint`.
+
+- **Custom logo:**
+  - `CustomLogoConstants` defines the UserDefaults key (`customLogoPath`), the copied file name (`custom-logo.png` in Application Support), and `Notification.Name.customLogoDidChange`.
+  - `SettingsViewModel` accepts only PNG files at 1024x1024, copies the image into Application Support, stores the path, and posts the notification. `MainViewModel` reloads the logo on that notification.
 
 - **Patterns & conventions to follow:**
-  - Singletons are used widely (e.g., `HardwareCollector.shared`, `HCGPU.shared`). Prefer using existing singletons for shared state rather than introducing new global state.
-  - UI logic is often split across many files with shared responsibilities — search for similarly named files rather than assuming a one-file-per-view pattern.
-  - Localization: some UI labels are set in Interface Builder, others are applied programmatically (`localizeSegmentedControl()`). When editing UI text, update both `*.lproj` files and the code that sets segmented labels/tooltips.
-  - Avoid manual `project.pbxproj` edits unless necessary — use Xcode for file references and project settings.
+  - Use existing singletons (`HardwareCollector.shared`, `HCGPU.shared`, and so on) instead of adding new global state.
+  - Keep UI state in the `ObservableObject` view models (`MainViewModel`, `SettingsViewModel`).
+  - Avoid manual `project.pbxproj` edits. Use Xcode for file references and project settings.
 
 - **Integration points & cautions:**
-  - Shell commands (`Shell.swift`) and generated files (`CreateDataFiles.swift`) are integration surfaces — changes here affect data shown by `HardwareCollector` and can affect user machines. Prefer read-only analysis first.
-  - Auto-updater / network calls are handled in `UpdateController.swift` — review before modifying update logic or endpoints.
-  - Many features rely on precomputed text files (paths in `InitGlobalVariables.swift`). When adding or renaming collection outputs, update `InitGlobalVariables.swift` and any code that reads those files.
+  - `Shell.swift` runs commands through `executeProcess`. Treat every input as untrusted, and never build a command from unsanitized user input.
+  - `UpdateController.swift` talks to the GitHub releases API, downloads the release, and stages a new app bundle for installation. Review it carefully before changing update logic, endpoints, or copy steps.
+  - `InitGlobalVariables.swift` holds the update, release, and system-file paths. Update it when you change those paths.
+  - `About_This_Hack.entitlements` and `Info.plist` hold the permissions and entitlements. Change them together when you change capabilities.
 
 - **Small examples:**
-  - To change how display icons are chosen, edit `setDisplayImage(_:for:)` in `About This Hack/ViewControllerDisplays.swift` and add a corresponding image in `About This Hack/Assets.xcassets`.
-  - To add a localized segment title, add the key to `en.lproj/Localizable.strings` and update `localizeSegmentedControl()` in `WindowController.swift`.
+  - To change which image a display gets, edit the name-to-image mapping in `Views/Main/DisplaysView.swift`, then add the image to `Assets.xcassets`.
+  - To add a localized label, add the same key to all three `Localizable.strings` files, then use `L("key", comment: "...")` in the view.
+
+- **Tests:** `AboutThisHackTests/AboutThisHackTests.swift` contains XCTest cases for CPU and OpenCore parsing, profiler value parsing, version comparison, tooltip trimming, release decoding, localization key parity (`LocalizationTests`), and a live smoke test of the hardware collectors (`LiveHardwareTests`).
 
 - **When opening PRs / making changes:**
-  - Keep changes small and focused; UI behaviour spans multiple files.
-  - If you change data collection outputs, include a note showing how `InitGlobalVariables.swift` and `HardwareCollector.swift` were updated.
-
-If anything here is unclear or you want more detail on a particular sub-area (build steps, update server, auto-updater, or hardware collection details), tell me which area and I'll expand or extract exact call sites and commands.
+  - Keep changes small and focused. UI behavior often spans `Views/Main`, `MainViewModel`, and `HardwareCollector`.
+  - If you change what a collector returns, or how the update flow works, say so in the PR description.

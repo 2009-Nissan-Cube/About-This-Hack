@@ -1,13 +1,13 @@
-/* 
+/*
   Localizable.strings
   About This Hack
-  
+
   English localization
 */
 
 /* Tooltips */
-"tooltip.sysinfo" = " Hardware, Network, Software, Etc. Detailed Data";
-"tooltip.softupd" = " Find and Install OS and Security Updates";
+"tooltip.sysinfo" = "Hardware, Network, Software, Etc. Detailed Data";
+"tooltip.softupd" = "Find and Install OS and Security Updates";
 
 /* Segmented Control Titles */
 "segment.title.overview" = "Overview";
@@ -83,7 +83,7 @@
 "update.alert.cant_find_extension" = "Can't find .app or .dmg extension on files name extracted from Archive";
 "update.alert.cant_mount_dmg" = "Can't mount dmg";
 "update.alert.cant_copy_app" = "Can't copy application";
-"update.alert.cant_copy_app_detail" = "/Volumes/\"%@/%@.app\" to %@";
+"update.alert.cant_copy_app_detail" = "Source: %@/%@.app";
 "update.alert.cant_get_min_os" = "Can't get Minimum OS Version";
 "update.alert.cant_get_min_os_detail" = "LSMinimumSystemVersion not found in\n\"%@\"";
 "update.alert.update_cant_be_achieved" = "Update can't be achieved";
@@ -97,7 +97,7 @@
 "update.notify.unmounting_dmg" = "Try to unmount dmg...";
 "update.notify.checking_allowed" = "Is new app v%@ allowed...";
 "update.notify.installing" = "New Version Install...";
-"update.notify.complete" = "Update Complete...Launching New Version...";
+"update.notify.complete" = "Update Complete... Launching New Version...";
 
 /* Loading Indicator */
 
@@ -111,7 +111,7 @@
 "settings.logo.error.invalid" = "Invalid image file";
 "settings.logo.error.not_png" = "Image must be in PNG format";
 "settings.logo.error.no_rep" = "Cannot read image dimensions";
-"settings.logo.error.wrong_size" = "Image must be 1024x1024 px (current %dx%d)";
+"settings.logo.error.wrong_size" = "Image must be 1024x1024 px (current %ldx%ld)";
 "settings.logo.success" = "Custom logo applied successfully";
 
 /* SwiftUI Main Window */
@@ -154,3 +154,79 @@
 "storage.label.connection" = "Connection";
 "storage.label.capacity" = "Capacity";
 "main.footer" = "™ and © 2021-2026 Alexander Skula et al. All Rights Reserved.";
+
+/* Menus */
+"menu.settings" = "Settings…";
+"menu.edit" = "Edit";
+"menu.copy" = "Copy";
+"menu.select_all" = "Select All";
+"menu.copy_specs" = "Copy System Info";
+"menu.check_updates" = "Check for Updates…";
+"menu.help_support" = "About This Hack Help";
+"menu.github_repo" = "GitHub Repository";
+"menu.github_issues" = "Report an Issue…";
+
+/* Overview */
+"overview.copy" = "Copy";
+"overview.hide_serial" = "Hide Serial Number";
+"overview.show_serial" = "Show Serial Number";
+
+/* Storage Details */
+"storage.internal" = "Internal";
+"storage.external" = "External";
+"storage.unknown_connection" = "Unknown";
+"storage.unknown_medium" = "Drive";
+"storage.capacity_available_format" = "%@ (%@ available)";
+"storage.button.settings" = "Storage Settings…";
+"storage.used_format" = "%@ used";
+
+/* Display Details */
+"display.unknown" = "Unknown Display";
+"display.resolution" = "Resolution:";
+"display.looks_like" = "Looks like:";
+"display.size" = "Size:";
+"display.inch_format" = "%@-inch";
+"display.built_in" = "Built-In:";
+"display.yes" = "Yes";
+"display.no" = "No";
+"display.scale" = "Scale:";
+"display.refresh_rate" = "Refresh Rate:";
+
+/* GPU Details */
+"gpu.unknown" = "Unknown GPU";
+"gpu.graphics" = "Graphics";
+"gpu.vram" = "VRAM:";
+"gpu.vram_estimated" = "VRAM (Estimated):";
+"gpu.cores" = "Cores:";
+"gpu.low_power" = "Low Power: Yes";
+"gpu.headless" = "Headless: Yes";
+"gpu.removable" = "Removable: Yes";
+
+/* System Integrity Protection */
+"version.sip_enabled" = "System Integrity Protection: Enabled";
+"version.sip_disabled" = "System Integrity Protection: Disabled";
+"version.sip_partial" = "System Integrity Protection: Partially Disabled";
+"version.sip_unknown" = "System Integrity Protection: Unknown";
+
+/* Serial Number */
+"serial.unavailable" = "Unavailable";
+
+/* Custom Logo Picker */
+"settings.logo.choose" = "Choose…";
+"settings.logo.drop_target" = "Custom Logo";
+"settings.logo.error.invalid_image" = "The file is not a readable image.";
+"settings.logo.error.too_large" = "Image file is too large (max %ld MB)";
+"settings.logo.error.save_failed" = "Could not save custom logo";
+
+/* UpdateController Alerts (additional) */
+"update.alert.skip_version" = "Skip This Version";
+"update.alert.open_releases" = "Open Releases Page";
+"update.alert.up_to_date" = "You're Up to Date";
+"update.alert.up_to_date_detail" = "About This Hack %@ is currently the newest version available.";
+"update.alert.readonly_detail" = "This copy of About This Hack cannot be updated in place (it may be running from a disk image, a translocated folder, or a read-only location). Open the Releases page to download manually.";
+
+/* Update Progress */
+"update.progress.title" = "Updating About This Hack";
+"update.progress.downloading" = "Downloading update…";
+"update.progress.installing" = "Installing update…";
+"update.progress.cancel" = "Cancel";

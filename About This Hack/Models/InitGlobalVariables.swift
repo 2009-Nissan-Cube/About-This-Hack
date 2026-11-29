@@ -5,12 +5,8 @@
 import Foundation
 
 enum InitGlobVar {
-    static var thisApplicationName: String {
-        (Bundle.main.applicationName ?? "").replacingOccurrences(of: ".app", with: "")
-    }
-
-    static let athDirectoryURL = URL(fileURLWithPath: "/private/tmp/.ath", isDirectory: true)
-    static let updateDirectoryURL = athDirectoryURL.appendingPathComponent("update", isDirectory: true)
+    /// Bundle name without the `.app` suffix. Strips only the extension, so names like `Foo.apple` stay intact.
+    static let thisApplicationName = Bundle.main.bundleURL.deletingPathExtension().lastPathComponent
 
     // Used by UpdateController
     static let athrepositoryURL = "https://github.com/2009-Nissan-Cube/About-This-Hack"
@@ -44,7 +40,7 @@ enum InitGlobVar {
     static let whatsNewInMacOSURL = "https://www.apple.com/macos/"
     static let AppleSupportURL = "https://support.apple.com"
     static let HackintoshInstallURL = "https://dortania.github.io/OpenCore-Install-Guide/troubleshooting/troubleshooting.html#table-of-contents"
-    static let MacBasicsURL = "https://help.apple.com/macos/big-sur/mac-basics/"
+    static let MacBasicsURL = "https://support.apple.com/guide/mac-help/welcome/mac"
     static let MacUserGuideURL = "https://support.apple.com/manuals"
 
     static let nvramOpencoreVersion = "4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102:opencore-version"

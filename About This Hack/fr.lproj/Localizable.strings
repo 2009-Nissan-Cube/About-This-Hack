@@ -1,13 +1,13 @@
-/* 
+/*
   Localizable.strings
   About This Hack
-  
+
   French localization
 */
 
 /* Tooltips */
-"tooltip.sysinfo" = " Données détaillées : Matériel, Réseau, Logiciel, etc.";
-"tooltip.softupd" = " Rechercher et installer les mises à jour système et de sécurité";
+"tooltip.sysinfo" = "Données détaillées : Matériel, Réseau, Logiciel, etc.";
+"tooltip.softupd" = "Rechercher et installer les mises à jour système et de sécurité";
 
 /* Segmented Control Titles */
 "segment.title.overview" = "Aperçu";
@@ -26,7 +26,7 @@
 "log.browser.opened.mac_basics" = "Navigateur ouvert : Notions de base sur Mac";
 "log.browser.opened.mac_user_guide" = "Navigateur ouvert : Guide de l'utilisateur Mac";
 "log.browser.failed" = "Échec de l'ouverture de l'URL : %@";
-"log.support_view.init" = "Initialisation de Support View...";
+"log.support_view.init" = "Initialisation de la vue d'assistance...";
 "log.storage.init" = "Initialisation de la vue de stockage...";
 "log.window.shown" = "Fenêtre principale affichée";
 "log.app.starting" = "Démarrage de l'application...";
@@ -76,14 +76,14 @@
 "update.alert.button.update" = "Mettre à jour";
 "update.alert.button.skip" = "Ignorer";
 "update.alert.button.return" = "Retour";
-"update.alert.cant_get_version" = "Impossible d'obtenir la dernière version depuis la étiquette du dépôt distant";
+"update.alert.cant_get_version" = "Impossible d'obtenir la dernière version depuis l'étiquette du dépôt distant";
 "update.alert.cant_download" = "Impossible de télécharger la mise à jour";
 "update.alert.cant_unzip" = "Impossible de décompresser l'archive";
 "update.alert.cant_unzip_detail" = "%@ dans %@";
 "update.alert.cant_find_extension" = "Impossible de trouver l'extension .app ou .dmg sur les noms de fichiers extraits de l'archive";
 "update.alert.cant_mount_dmg" = "Impossible de monter le dmg";
 "update.alert.cant_copy_app" = "Impossible de copier l'application";
-"update.alert.cant_copy_app_detail" = "/Volumes/\"%@/%@.app\" vers %@";
+"update.alert.cant_copy_app_detail" = "Source : %@/%@.app";
 "update.alert.cant_get_min_os" = "Impossible d'obtenir la version minimale du système d'exploitation";
 "update.alert.cant_get_min_os_detail" = "LSMinimumSystemVersion introuvable dans\n\"%@\"";
 "update.alert.update_cant_be_achieved" = "La mise à jour ne peut pas être effectuée";
@@ -95,9 +95,9 @@
 "update.notify.unzipping" = "Décompression de l'archive...";
 "update.notify.mounting_dmg" = "Tentative de montage du dmg...";
 "update.notify.unmounting_dmg" = "Tentative de démontage du dmg...";
-"update.notify.checking_allowed" = "La nouvelle application v%@ est-elle autorisée...";
+"update.notify.checking_allowed" = "La nouvelle application v%@ est-elle autorisée ?";
 "update.notify.installing" = "Installation de la nouvelle version...";
-"update.notify.complete" = "Mise à jour terminée...Lancement de la nouvelle version...";
+"update.notify.complete" = "Mise à jour terminée... Lancement de la nouvelle version...";
 
 /* Loading Indicator */
 
@@ -111,7 +111,7 @@
 "settings.logo.error.invalid" = "Fichier image invalide";
 "settings.logo.error.not_png" = "L'image doit être au format PNG";
 "settings.logo.error.no_rep" = "Impossible de lire les dimensions de l'image";
-"settings.logo.error.wrong_size" = "L'image doit être de 1024x1024 px (actuelle %dx%d)";
+"settings.logo.error.wrong_size" = "L'image doit être de 1024x1024 px (actuelle %ldx%ld)";
 "settings.logo.success" = "Logo personnalisé appliqué avec succès";
 
 /* SwiftUI Main Window */
@@ -119,8 +119,8 @@
 "overview.label.memory" = "Mémoire";
 "overview.label.graphics" = "Graphiques";
 "overview.label.display" = "Écran";
-"overview.label.startup_disk" = "Disque de d.";
-"overview.label.serial_number" = "N. de série";
+"overview.label.startup_disk" = "Disque de démarrage";
+"overview.label.serial_number" = "Numéro de série";
 "overview.label.bootloader" = "Chargeur";
 "overview.button.system_report" = "Rapport système...";
 "overview.button.software_update" = "Mise à jour logicielle...";
@@ -154,3 +154,79 @@
 "storage.label.connection" = "Connexion";
 "storage.label.capacity" = "Capacité";
 "main.footer" = "™ et © 2021-2026 Alexander Skula et al. Tous droits réservés.";
+
+/* Menus */
+"menu.settings" = "Réglages…";
+"menu.edit" = "Édition";
+"menu.copy" = "Copier";
+"menu.select_all" = "Tout sélectionner";
+"menu.copy_specs" = "Copier les informations système";
+"menu.check_updates" = "Rechercher des mises à jour…";
+"menu.help_support" = "Aide About This Hack";
+"menu.github_repo" = "Dépôt GitHub";
+"menu.github_issues" = "Signaler un problème…";
+
+/* Overview */
+"overview.copy" = "Copier";
+"overview.hide_serial" = "Masquer le numéro de série";
+"overview.show_serial" = "Afficher le numéro de série";
+
+/* Storage Details */
+"storage.internal" = "Interne";
+"storage.external" = "Externe";
+"storage.unknown_connection" = "Inconnu";
+"storage.unknown_medium" = "Disque";
+"storage.capacity_available_format" = "%@ (%@ disponibles)";
+"storage.button.settings" = "Réglages de stockage…";
+"storage.used_format" = "%@ utilisés";
+
+/* Display Details */
+"display.unknown" = "Écran inconnu";
+"display.resolution" = "Résolution :";
+"display.looks_like" = "Apparence :";
+"display.size" = "Taille :";
+"display.inch_format" = "%@ pouces";
+"display.built_in" = "Intégré :";
+"display.yes" = "Oui";
+"display.no" = "Non";
+"display.scale" = "Échelle :";
+"display.refresh_rate" = "Fréquence :";
+
+/* GPU Details */
+"gpu.unknown" = "GPU inconnu";
+"gpu.graphics" = "Graphismes";
+"gpu.vram" = "VRAM :";
+"gpu.vram_estimated" = "VRAM (estimée) :";
+"gpu.cores" = "Cœurs :";
+"gpu.low_power" = "Faible consommation : Oui";
+"gpu.headless" = "Sans écran : Oui";
+"gpu.removable" = "Amovible : Oui";
+
+/* System Integrity Protection */
+"version.sip_enabled" = "Protection de l'intégrité du système : Activée";
+"version.sip_disabled" = "Protection de l'intégrité du système : Désactivée";
+"version.sip_partial" = "Protection de l'intégrité du système : Partiellement désactivée";
+"version.sip_unknown" = "Protection de l'intégrité du système : Inconnue";
+
+/* Serial Number */
+"serial.unavailable" = "Indisponible";
+
+/* Custom Logo Picker */
+"settings.logo.choose" = "Choisir…";
+"settings.logo.drop_target" = "Logo personnalisé";
+"settings.logo.error.invalid_image" = "Le fichier n'est pas une image lisible.";
+"settings.logo.error.too_large" = "Le fichier image est trop volumineux (max %ld Mo)";
+"settings.logo.error.save_failed" = "Impossible d'enregistrer le logo personnalisé";
+
+/* UpdateController Alerts (additional) */
+"update.alert.skip_version" = "Ignorer cette version";
+"update.alert.open_releases" = "Ouvrir la page des versions";
+"update.alert.up_to_date" = "Vous êtes à jour";
+"update.alert.up_to_date_detail" = "About This Hack %@ est déjà la version la plus récente.";
+"update.alert.readonly_detail" = "Cette copie d'About This Hack ne peut pas être mise à jour sur place (elle s'exécute peut-être depuis une image disque ou un emplacement en lecture seule). Ouvrez la page des versions pour télécharger manuellement.";
+
+/* Update Progress */
+"update.progress.title" = "Mise à jour d'About This Hack";
+"update.progress.downloading" = "Téléchargement de la mise à jour…";
+"update.progress.installing" = "Installation de la mise à jour…";
+"update.progress.cancel" = "Annuler";

@@ -12,27 +12,27 @@ Discover the heart of your macOS device with About This Hack: a sleek, intuitive
 
 ## Overview (Remember this?)
 
-A throwback to the (better) About This Mac view from before Ventura. You get your Mac model, macOS version, processor, memory, startup disk, display, graphics, serial number, and bootloader at a glance. Hackintosh users see their Clover or OpenCore version, like `OpenCore 1.0.0 (Release)`.
+A throwback to the classic About This Mac view from before Ventura. You get your Mac model, macOS version, processor, memory, startup disk, display, graphics, serial number, and bootloader at a glance. Hackintosh users see their Clover or OpenCore version, like `OpenCore 1.0.0 (Release)`.
 
-The window opens with data right away. Slower details like memory type load in the background and fill in a moment later.
+Hardware data is read directly through native macOS frameworks (`sysctl`, IOKit, Metal, CoreGraphics, and DiskArbitration) with no launch-time `system_profiler` delay or pop-in. Values can be selected and copied individually, or copied as a full spec summary with **Edit > Copy System Info** (`⇧⌘C`).
 
-> 💡 Pro Tip: Click your serial number to hide it for screenshots!
+> 💡 Pro Tip: Click the eye button beside your serial number to hide it (along with your Hardware UUID) for screenshots!
 
 ## Displays
 
-See up to three connected displays with their resolutions. The tab updates when you plug in or remove a monitor.
+See all connected displays with their native panel resolutions, refresh rates, and physical sizes (scrolling sideways when four or more monitors are attached). The tab updates automatically when you plug in or remove a monitor.
 
 <img width="620" alt="Displays" src="DOCS/Images/Screenshots/Displays.png">
 
 ## Storage
 
-See your startup disk's name, type, connection, and free space, with a usage bar that turns red when the disk is over 90% full.
+See your startup disk and mounted local volumes with their capacity, free space, drive type, and connection, plus a usage bar that turns orange above 80% and red above 90% full, and a direct button to open Storage Settings.
 
 <img width="620" alt="Storage" src="DOCS/Images/Screenshots/Storage.png">
 
 ## Support
 
-Access a list of support resources for both Mac and Hackintosh users.
+Access macOS and Hackintosh support resources in one place.
 
 <img width="620" alt="Support" src="DOCS/Images/Screenshots/Support.png">
 
@@ -40,20 +40,18 @@ Access a list of support resources for both Mac and Hackintosh users.
 
 Some values show more details when you hover over them. See if you can find them all! 😉
 
-There is also a native auto-updater that tells you when a new version is out.
+There is also a native auto-updater with progress reporting, cancellation, **Skip This Version**, and a manual **Check for Updates…** option in the app menu.
 
 ## Customization
 
 ### Custom Logo
 
-Want to personalize your About This Hack? You can now replace the macOS logo in the Overview tab with your own custom image!
+Want to personalize your About This Hack? You can replace the macOS logo in the Overview tab with your own custom image!
 
-1. Go to **About This Hack > Preferences...** (or press ⌘,)
-2. Drag and drop your custom PNG image (must be 1024x1024 pixels)
-3. Your custom logo will instantly appear in the Overview tab
-4. Click "Reset to Default" anytime to restore the original macOS logo
-
-**Note:** The image must be in PNG format and exactly 1024x1024 pixels in size.
+1. Go to **About This Hack > Settings…** (or **Preferences…** on macOS 12, `⌘,`)
+2. Drag and drop a PNG image or click **Choose…** (must be a real PNG, 1024×1024 pixels)
+3. Your custom logo appears immediately in the Overview tab
+4. Click **Reset to Default** anytime to restore the original macOS logo
 
 <img width="420" alt="Custom logo settings" src="DOCS/Images/Screenshots/Settings.png">
 
@@ -65,9 +63,10 @@ Want to personalize your About This Hack? You can now replace the macOS logo in 
 2. Drag the app to your Applications folder
 3. Launch and explore!
 4. If you get [this error](https://user-images.githubusercontent.com/79278890/111886978-4af4cb80-89a8-11eb-90c8-522a89abb48e.png) when opening
-- Open `System Preferences` and go to `Security & Privacy`
-- You'll see a notice saying About This Hack app is blocked
-- Click "Open Anyway".
+   - On macOS 13 and newer, open `System Settings` and go to `Privacy & Security`
+   - On macOS 12, open `System Preferences` and go to `Security & Privacy`
+   - You'll see a notice saying About This Hack app is blocked
+   - Click "Open Anyway".
 
 ## Building from Source
 
@@ -77,8 +76,7 @@ Open `About This Hack.xcodeproj` in Xcode and run the **About This Hack** scheme
 xcodebuild test -project "About This Hack.xcodeproj" -scheme "About This Hack" -destination platform=macOS
 ```
 
-The tests cover processor and bootloader formatting, version comparison, matching localization keys across languages, and a quick check that each hardware collector returns a value on the current Mac.
-
+The 26 unit tests cover processor names (including Rosetta), OpenCore version parsing, OCLP plist parsing, GPU JSON parsing, semver pre-release comparison, tooltip trimming, GitHub release decoding, custom logo PNG/dimension validation, localization key and format-specifier parity across English, Spanish, and French, asset catalog integrity, and live hardware collector checks.
 ## Compatibility
 
 - Supports macOS 12 Monterey and newer

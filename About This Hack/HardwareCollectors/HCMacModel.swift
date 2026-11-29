@@ -1,22 +1,32 @@
 import Foundation
 
-final class HCMacModel {
+final class HCMacModel: @unchecked Sendable {
     static let shared = HCMacModel()
 
+    /// Hardware model identifier such as "MacBookPro18,3".
     let modelIdentifier: String
+    /// Marketing name such as "MacBook Pro (14-inch, 2021)".
     let macName: String
 
     private init() {
         let identifier = getSysctlValueByKey(inputKey: "hw.model")?
-            .components(separatedBy: ":").last?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .nilIfEmpty ?? "Unknown"
         modelIdentifier = identifier
-        // Apple silicon publishes its exact marketing name; Intel Macs and Hackintoshes use the catalog.
+        // Apple silicon publishes its exact marketing name; Intel Macs and Hackintoshes use Apple's catalog, then ours.
         macName = registryString(path: "IODeviceTree:/product", "product-name")
+            ?? Self.catalogMarketingName(for: identifier)
             ?? Self.macModels[identifier]
-            ?? identifier
+            ?? "Mac"
         ATHLogger.debug(String(format: NSLocalizedString("log.macmodel.looked_up_name", comment: "Looked up Mac Name"), identifier, macName), category: .hardware)
+    }
+
+    /// Apple's own catalog, shipped with the ServerInformation framework: `[id]._LOCALIZABLE_.marketingModel`.
+    private static func catalogMarketingName(for identifier: String) -> String? {
+        let catalog = NSDictionary(contentsOfFile: "/System/Library/PrivateFrameworks/ServerInformation.framework/Versions/A/Resources/en.lproj/SIMachineAttributes.plist")
+        let entry = catalog?[identifier] as? [String: Any]
+        let localized = entry?["_LOCALIZABLE_"] as? [String: Any]
+        return (localized?["marketingModel"] as? String)?.nilIfEmpty
     }
 
     private static let macModels: [String: String] = [
@@ -26,13 +36,13 @@ final class HCMacModel {
         "iMac5,1": "iMac 17-Inch \"Core 2 Duo\" 2.0",
         "iMac5,2": "iMac 17-Inch \"Core 2 Duo\" 1.83",
         "iMac6,1": "iMac (24-inch, Late 2006)",
-        "iMac7,1": "iMac 17-Inch \"Core 2 Duo\" 2.0",
+        "iMac7,1": "iMac (Mid 2007)",
         "iMac8,1": "iMac (Early 2008)",
         "iMac9,1": "iMac (Mid 2009)",
         "iMac10,1": "iMac (Late 2009)",
         "iMac11,2": "iMac (21.5-Inch, Mid 2010)",
         "iMac12,1": "iMac (21.5-Inch, Mid 2011)",
-        "iMac13,1": "iMac (21.5-Inch, Mid 2012/Early 2013)",
+        "iMac13,1": "iMac (21.5-inch, Late 2012)",
         "iMac13,3": "iMac (21.5-inch, Early 2013)",
         "iMac14,1": "iMac (21.5-Inch, Late 2013)",
         "iMac14,3": "iMac (21.5-Inch, Late 2013)",
@@ -46,7 +56,7 @@ final class HCMacModel {
         "iMac11,1": "iMac (27-Inch, Late 2009)",
         "iMac11,3": "iMac (27-Inch, Mid 2010)",
         "iMac12,2": "iMac (27-Inch, Mid 2011)",
-        "iMac13,2": "iMac (27-Inch, Mid 2012)",
+        "iMac13,2": "iMac (27-inch, Late 2012)",
         "iMac14,2": "iMac (27-Inch, Late 2013)",
         "iMac15,1": "iMac (Retina 5K, Late 2014)",
         "iMac17,1": "iMac (Retina 5K, Late 2015)",
@@ -139,7 +149,7 @@ final class HCMacModel {
         "Mac17,4": "MacBook Air (15-inch, M5, 2026)",
         // Legacy MacBook Pros
         "MacBookPro1,1": "MacBook Pro (15-inch, Early 2006)",
-        "MacBookPro1,2": "MacBook Pro (17-inch, Late 2006)",
+        "MacBookPro1,2": "MacBook Pro (17-inch, Early 2006)",
         "MacBookPro2,1": "MacBook Pro (17-inch, Late 2006)",
         "MacBookPro2,2": "MacBook Pro (15-inch, Late 2006)",
         "MacBookPro3,1": "MacBook Pro (Late 2007)",
@@ -161,7 +171,7 @@ final class HCMacModel {
         "MacBookPro13,2": "MacBook Pro (Retina, 13-inch, Late 2016)",
         "MacBookPro14,1": "MacBook Pro (Retina, 13-inch, Mid 2017)",
         "MacBookPro14,2": "MacBook Pro (Retina, 13-inch, Mid 2017)",
-        "MacBookPro15,2": "MacBook Pro (Retina, 13-inch, Mid 2018)",
+        "MacBookPro15,2": "MacBook Pro (13-inch, 2018/2019, Four Thunderbolt 3 ports)",
         "MacBookPro15,4": "MacBook Pro (Retina, 13-inch, Mid 2019)",
         "MacBookPro16,2": "MacBook Pro (Retina, 13-inch, Mid 2020)",
         "MacBookPro16,3": "MacBook Pro (Retina, 13-inch, Mid 2020)",
@@ -189,8 +199,8 @@ final class HCMacModel {
         "MacBookPro8,2": "MacBook Pro (15-inch, Early 2011)",
         "MacBookPro9,1": "MacBook Pro (15-inch, Mid 2012)",
         "MacBookPro10,1": "MacBook Pro (Retina, 15-inch, Mid 2012)",
-        "MacBookPro11,2": "MacBook Pro (Retina, 15-inch, Late 2013)",
-        "MacBookPro11,3": "MacBook Pro (Retina, 15-inch, Mid 2014)",
+        "MacBookPro11,2": "MacBook Pro (Retina, 15-inch, Late 2013/Mid 2014)",
+        "MacBookPro11,3": "MacBook Pro (Retina, 15-inch, Late 2013/Mid 2014)",
         "MacBookPro11,4": "MacBook Pro (Retina, 15-inch, Mid 2015)",
         "MacBookPro11,5": "MacBook Pro (Retina, 15-inch, Mid 2015)",
         "MacBookPro13,3": "MacBook Pro (Retina, 15-inch, Late 2016)",
@@ -213,8 +223,5 @@ final class HCMacModel {
         "Mac17,8": "MacBook Pro (16-inch, M5 Pro, 2026)",
         // 17-inch
         "MacBookPro8,3": "MacBook Pro (17-inch, Late 2011)",
-        // In the rare case that the Mac model is not found
-        "Unknown": "Mac (UNKNOWN)",
-        "Mac": "Mac",
     ]
 }

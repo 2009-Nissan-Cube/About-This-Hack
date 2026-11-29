@@ -2,131 +2,139 @@ import AppKit
 import SwiftUI
 
 struct DisplaysView: View {
-    /// Changes when displays are connected or rearranged.
-    let revision: Int
+    @ObservedObject var viewModel: MainViewModel
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .topLeading) {
-                Text(L("segment.title.displays", comment: "Displays tab title"))
-                    .font(.system(size: 25, weight: .bold))
-                    .frame(width: geometry.size.width, alignment: .center)
-                    .position(x: geometry.size.width / 2, y: 48)
+        VStack(spacing: 0) {
+            content
+                .padding(.horizontal, 28)
+                .padding(.top, 20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-                if displayItems.isEmpty {
-                    Text(L("displays.none", comment: "No displays message"))
-                        .font(.system(size: 13))
-                        .foregroundColor(.secondary)
-                        .frame(width: geometry.size.width, alignment: .center)
-                        .position(x: geometry.size.width / 2, y: 150)
-                } else {
-                    HStack(alignment: .top, spacing: 22) {
-                        ForEach(displayItems) { item in
-                            DisplayCard(item: item)
-                        }
-                    }
-                    .frame(width: geometry.size.width, alignment: .center)
-                    .position(x: geometry.size.width / 2, y: 155)
-                }
-
+            HStack {
+                Spacer()
                 Button(L("displays.button.preferences", comment: "Display Preferences button"), action: openDisplayPreferences)
                     .controlSize(.small)
-                    .position(x: geometry.size.width / 2, y: 278)
-
             }
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             ATHLogger.info(NSLocalizedString("log.display_view.init", comment: "Display view initializing"), category: .ui)
         }
     }
 
-    private var displayItems: [DisplayItem] {
-        let names = HCDisplay.shared.getDisplayNames()
-        let resolutions = HCDisplay.shared.getDisplayResolutions()
+    @ViewBuilder
+    private var content: some View {
+        let displays = viewModel.displays
+        if displays.isEmpty {
+            Text(L("displays.none", comment: "No displays message"))
+                .font(.system(size: 13))
+                .foregroundColor(.secondary)
+        } else if displays.count > 3 {
+            ScrollView(.horizontal, showsIndicators: true) {
+                cardRow(displays)
+                    .padding(.vertical, 4)
+            }
+        } else {
+            cardRow(displays)
+        }
+    }
 
-        return names.prefix(3).enumerated().map { index, rawName in
-            let name = trimDisplayName(rawName)
-            let resolution = index < resolutions.count
-                ? removeParentheses(resolutions[index])
-                : L("displays.resolution", comment: "Fallback resolution label")
-
-            return DisplayItem(index: index,
-                               name: name,
-                               resolution: resolution,
-                               imageName: imageName(for: name))
+    private func cardRow(_ displays: [DisplaySnapshot]) -> some View {
+        let isSingle = displays.count == 1
+        return HStack(alignment: .top, spacing: 28) {
+            ForEach(displays) { display in
+                DisplayCard(display: display, isIMac: viewModel.overview.isIMac, isSingle: isSingle)
+            }
         }
     }
 
     private func openDisplayPreferences() {
-        _ = openFirstAvailableURL(
-            urlStrings: [
-                "x-apple.systempreferences:com.apple.Displays-Settings.extension",
-                "x-apple.systempreferences:com.apple.preference.displays"
-            ],
+        openSystemSettingsPane(
+            venturaURL: "x-apple.systempreferences:com.apple.Displays-Settings.extension",
+            legacyURLs: ["x-apple.systempreferences:com.apple.preference.displays"],
             fallbackFilePaths: [InitGlobVar.displayPrefPane]
         )
     }
-
-    private func trimDisplayName(_ name: String) -> String {
-        let withoutParentheses = removeParentheses(name)
-
-        if let range = withoutParentheses.range(of: "display", options: .caseInsensitive) {
-            let trimmed = String(withoutParentheses[..<range.upperBound])
-            return trimmed.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
-        return withoutParentheses.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func removeParentheses(_ text: String) -> String {
-        text.replacingOccurrences(of: "\\([^)]+\\)", with: "", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func imageName(for displayName: String) -> String {
-        let name = displayName.lowercased()
-
-        if name.contains("imac") { return "NSComputer" }
-        if name.contains("lg") && (name.contains("hdr") || name.contains("4k")) { return "LG4K" }
-        if name.contains("sidecar") { return "ipad" }
-        if name.contains("led") && name.contains("cinema") { return "appledisp" }
-        if name.contains("built") { return "macbook" }
-        return "genericLCD"
-    }
-}
-
-private struct DisplayItem: Identifiable {
-    let index: Int
-    let name: String
-    let resolution: String
-    let imageName: String
-
-    var id: Int { index }
 }
 
 private struct DisplayCard: View {
-    let item: DisplayItem
+    let display: DisplaySnapshot
+    let isIMac: Bool
+    let isSingle: Bool
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(nsImage: namedImage(item.imageName, fallback: "genericLCD"))
+        VStack(spacing: 10) {
+            Image(nsImage: namedImage(artworkName, fallback: "genericLCD"))
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 118, height: 96)
+                .frame(width: isSingle ? 140 : 108, height: isSingle ? 108 : 84)
+                .shadow(color: Color.black.opacity(0.20), radius: 3, x: 0, y: 1)
+                .accessibilityLabel(display.name)
 
-            Text(item.name)
-                .font(.system(size: 13, weight: .semibold))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(width: 145)
+            VStack(spacing: 3) {
+                // The artwork carries the name for VoiceOver, so the text is hidden to avoid reading it twice.
+                Text(display.name)
+                    .font(.system(size: isSingle ? 14 : 13, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .accessibilityHidden(true)
 
-            Text(item.resolution)
-                .font(.system(size: 12))
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-                .frame(width: 145)
+                Text(verbatim: "\(display.nativeWidth) × \(display.nativeHeight)")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+
+                if let meta = metaLine {
+                    Text(meta)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+            }
+            .frame(maxWidth: isSingle ? 220 : 150)
         }
+        .help(trimmedTooltip(tooltipText))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var metaLine: String? {
+        var parts: [String] = []
+        if let refreshRate = display.refreshRate {
+            parts.append(String(format: "%g Hz", refreshRate))
+        }
+        if let inches = display.diagonalInches {
+            let formatted = String(format: "%g", (inches * 10).rounded() / 10)
+            parts.append(String(format: L("display.inch_format", comment: "Diagonal size, such as 27-inch"), formatted))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private var tooltipText: String {
+        var lines: [String] = []
+        if display.logicalWidth != display.nativeWidth || display.logicalHeight != display.nativeHeight {
+            lines.append("\(L("display.looks_like", comment: "Logical scaled resolution")) \(display.logicalWidth) × \(display.logicalHeight)")
+        }
+        let builtInValue = L(display.isBuiltIn ? "display.yes" : "display.no", comment: "Built-in flag")
+        lines.append("\(L("display.built_in", comment: "Built-in display")) \(builtInValue)")
+        return lines.joined(separator: "\n")
+    }
+
+    /// Chosen from the display's own facts, so it is the same in every language.
+    private var artworkName: String {
+        if display.isBuiltIn {
+            return isIMac ? NSImage.computerName : "macbook"
+        }
+        if display.name.localizedCaseInsensitiveContains("iPad") {
+            return "ipad"
+        }
+        if display.vendorNumber == 0x0610 {
+            return "appledisp"
+        }
+        if display.name.localizedCaseInsensitiveContains("LG") && (display.name.contains("4K") || display.name.contains("5K")) {
+            return "LG4K"
+        }
+        return "genericLCD"
     }
 }

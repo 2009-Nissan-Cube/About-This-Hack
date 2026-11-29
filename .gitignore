@@ -1,7 +1,9 @@
 # Xcode
 #
 
-About This Hack/Application.xib
+build/
+DerivedData/
+*.xcresult
 .aider*
 
 ## User settings
