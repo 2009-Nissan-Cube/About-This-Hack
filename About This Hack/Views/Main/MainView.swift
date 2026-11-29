@@ -3,13 +3,6 @@ import SwiftUI
 struct MainView: View {
     @ObservedObject var viewModel: MainViewModel
 
-    private let tabs: [(title: String, tag: Int)] = [
-        (L("segment.title.overview", comment: "Overview tab title"), 0),
-        (L("segment.title.displays", comment: "Displays tab title"), 1),
-        (L("segment.title.storage", comment: "Storage tab title"), 2),
-        (L("segment.title.support", comment: "Support tab title"), 3)
-    ]
-
     var body: some View {
         if #available(macOS 26.0, *) {
             // Hide the toolbar's shared glass platter: the segmented picker
@@ -29,34 +22,36 @@ struct MainView: View {
         }
     }
 
+    /// No opaque background, so the window's vibrancy and Liquid Glass show through.
     private var mainContent: some View {
         selectedContent
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color(NSColor.windowBackgroundColor))
+            .frame(minWidth: 580, maxWidth: .infinity, minHeight: 322, maxHeight: .infinity, alignment: .topLeading)
+            .padding(EdgeInsets(top: 12, leading: 24, bottom: 16, trailing: 24))
     }
 
+    /// Sized to its content, so the longest translation ("Almacenamiento") is never truncated.
     private var tabPicker: some View {
-        Picker("", selection: $viewModel.selectedTab) {
-            ForEach(tabs, id: \.tag) { tab in
-                Text(tab.title).tag(tab.tag)
+        Picker(L("menu.view", comment: "View picker label"), selection: $viewModel.selectedTab) {
+            ForEach(MainViewModel.Tab.allCases, id: \.rawValue) { tab in
+                Text(L(tab.titleKey, comment: "Tab title")).tag(tab.rawValue)
             }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 324)
+        .fixedSize()
     }
 
     @ViewBuilder
     private var selectedContent: some View {
-        switch viewModel.selectedTab {
-        case 1:
-            DisplaysView(revision: viewModel.revision)
-        case 2:
-            StorageView(revision: viewModel.revision)
-        case 3:
+        switch MainViewModel.Tab(rawValue: viewModel.selectedTab) ?? .overview {
+        case .overview:
+            OverviewView(viewModel: viewModel)
+        case .displays:
+            DisplaysView(viewModel: viewModel)
+        case .storage:
+            StorageView(viewModel: viewModel)
+        case .support:
             SupportView()
-        default:
-            OverviewView(revision: viewModel.revision, logo: viewModel.logo)
         }
     }
 }
