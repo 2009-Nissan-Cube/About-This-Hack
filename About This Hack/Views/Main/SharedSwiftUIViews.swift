@@ -109,7 +109,10 @@ struct SpecValue: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11))
-            .fixedSize(horizontal: false, vertical: true)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .minimumScaleFactor(0.92)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .textSelection(.enabled)
             .help(trimmedTooltip(row.tooltip))
             .accessibilityLabel(row.title)

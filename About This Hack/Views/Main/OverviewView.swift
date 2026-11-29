@@ -11,7 +11,7 @@ struct OverviewView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 30) {
+            HStack(alignment: .center, spacing: 28) {
                 logo
 
                 VStack(alignment: .leading, spacing: 0) {
@@ -35,9 +35,8 @@ struct OverviewView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.leading, 48)
-            .padding(.trailing, 24)
-            .padding(.top, 20)
+            .padding(.leading, 44)
+            .padding(.trailing, 20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
             MainFooter()
@@ -92,22 +91,17 @@ struct OverviewView: View {
     @ViewBuilder
     private func specValue(_ row: SpecRow) -> some View {
         if row.id == "serial" {
-            HStack(spacing: 6) {
-                SpecValue(row: row)
-                    .contextMenu {
+            // Classic click-to-hide serial behavior without cluttering the table with an icon.
+            SpecValue(row: row)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: toggleSerial)
+                .contextMenu {
+                    if !isSerialHidden {
                         copyMenuItem(row.value)
-                        Button(toggleTitle, action: toggleSerial)
                     }
-                    .accessibilityAction(named: Text(toggleTitle), toggleSerial)
-
-                Button(action: toggleSerial) {
-                    Image(systemName: isSerialHidden ? "eye" : "eye.slash")
+                    Button(toggleTitle, action: toggleSerial)
                 }
-                .buttonStyle(.plain)
-                .foregroundColor(.secondary)
-                .help(toggleTitle)
-                .accessibilityLabel(toggleTitle)
-            }
+                .accessibilityAction(named: Text(toggleTitle), toggleSerial)
         } else {
             SpecValue(row: row)
                 .contextMenu { copyMenuItem(row.value) }
@@ -115,7 +109,7 @@ struct OverviewView: View {
     }
 
     private var buttons: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Button(L("overview.button.system_report", comment: "System Report button"), action: openSystemReport)
                 .help(trimmedTooltip(L("tooltip.sysinfo", comment: "System Info button tooltip")))
 

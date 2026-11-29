@@ -26,12 +26,9 @@ final class WindowController: NSWindowController {
         window.collectionBehavior = [.fullScreenNone]
         window.contentMinSize = Self.contentSize
 
-        // Keep a minimum size, but let localized text grow the window instead of clipping.
+        // Lock to the classic About This Mac content size so switching tabs never jumps the window height.
         let hostingController = NSHostingController(rootView: MainView(viewModel: viewModel)
-            .frame(minWidth: Self.contentSize.width, minHeight: Self.contentSize.height))
-        if #available(macOS 13.0, *) {
-            hostingController.sizingOptions = .preferredContentSize
-        }
+            .frame(width: Self.contentSize.width, height: Self.contentSize.height))
         window.contentViewController = hostingController
         window.setContentSize(Self.contentSize)
         restoreWindowFrame()
