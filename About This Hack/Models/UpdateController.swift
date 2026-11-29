@@ -7,9 +7,10 @@ import UserNotifications
 import ZIPFoundation
 
 enum UpdateController {
-    private struct Release: Decodable {
+    struct Release: Decodable {
         let tagName: String
-        let name: String
+        /// GitHub returns `null` (or omits it) for releases created without a title.
+        let name: String?
         let assets: [Asset]
 
         enum CodingKeys: String, CodingKey {
@@ -17,11 +18,11 @@ enum UpdateController {
         }
 
         var version: String {
-            sanitizedVersion(tagName).nilIfEmpty ?? sanitizedVersion(name)
+            sanitizedVersion(tagName).nilIfEmpty ?? sanitizedVersion(name ?? "")
         }
     }
 
-    private struct Asset: Decodable {
+    struct Asset: Decodable {
         let name: String
         let contentType: String
         let browserDownloadURL: URL

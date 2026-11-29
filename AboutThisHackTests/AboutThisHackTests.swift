@@ -43,6 +43,21 @@ final class FormattingTests: XCTestCase {
     func testTooltipTrimming() {
         XCTAssertEqual(trimmedTooltip("a\n\n  \nb\n"), "a\nb")
     }
+
+    /// GitHub reports `"name": null` for releases created without a title; the
+    /// update check must still decode them instead of silently giving up.
+    func testReleaseDecodingToleratesMissingTitle() throws {
+        let decoder = JSONDecoder()
+        let titled = try decoder.decode(UpdateController.Release.self, from: Data(#"{"tag_name":"v3.2.0","name":"v3.2.0","assets":[]}"#.utf8))
+        let untitled = try decoder.decode(UpdateController.Release.self, from: Data(#"{"tag_name":"v3.2.0","name":null,"assets":[]}"#.utf8))
+        let omitted = try decoder.decode(UpdateController.Release.self, from: Data(#"{"tag_name":"v3.2.0","assets":[]}"#.utf8))
+        XCTAssertEqual(titled.version, "3.2.0")
+        XCTAssertEqual(untitled.version, "3.2.0")
+        XCTAssertEqual(omitted.version, "3.2.0")
+
+        let tagless = try decoder.decode(UpdateController.Release.self, from: Data(#"{"tag_name":"","name":null,"assets":[]}"#.utf8))
+        XCTAssertEqual(tagless.version, "")
+    }
 }
 
 final class LocalizationTests: XCTestCase {
