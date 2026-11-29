@@ -16,7 +16,7 @@ A throwback to the classic About This Mac view from before Ventura. You get your
 
 Hardware data is read directly through native macOS frameworks (`sysctl`, IOKit, Metal, CoreGraphics, and DiskArbitration) with no launch-time `system_profiler` delay or pop-in. Values can be selected and copied individually, or copied as a full spec summary with **Edit > Copy System Info** (`⇧⌘C`).
 
-> 💡 Pro Tip: Click the eye button beside your serial number to hide it (along with your Hardware UUID) for screenshots!
+> 💡 Pro Tip: Click your serial number to hide it (along with your Hardware UUID) for screenshots!
 
 ## Displays
 
