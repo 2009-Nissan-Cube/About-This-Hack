@@ -3,206 +3,177 @@
 //  About This Hack
 //
 
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @StateObject private var viewModel = SettingsViewModel()
-    
+
     var body: some View {
-        VStack(spacing: 0) {
-            // Title
+        VStack(spacing: 12) {
             Text(NSLocalizedString("settings.title", comment: "Custom logo settings"))
                 .font(.system(size: 16, weight: .bold))
-                .padding(.top, 10)
-                .padding(.horizontal, 20)
-            
-            // Info label
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
             Text(NSLocalizedString("settings.logo.info", comment: "Drag and drop a PNG image (1024x1024 pixels) to customize the macOS logo in the Overview tab."))
                 .font(.system(size: 12))
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(height: 40)
-                .padding(.top, 4)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 4)
-            
-            // Logo image with drag and drop
-            ZStack {
-                Image(nsImage: viewModel.logoImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 180, height: 180)
-                    .background(Color(NSColor.textBackgroundColor))
-                    .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(viewModel.isDragging ? Color.blue : Color.gray, lineWidth: 2)
-                    )
-                    .onDrop(of: [.fileURL], isTargeted: $viewModel.isDragging) { providers in
-                        viewModel.handleDrop(providers: providers)
-                        return true
-                    }
-            }
-            .padding(.top, 0)
-            
-            // Status label
+                .fixedSize(horizontal: false, vertical: true)
+
+            logoDropTarget
+
             Text(viewModel.statusMessage)
                 .font(.system(size: 13))
                 .foregroundColor(viewModel.statusColor)
-                .frame(height: 16)
-                .padding(.top, 8)
-                .padding(.horizontal, 20)
-            
-            // Reset button
-            Button {
-                viewModel.resetToDefault()
-            } label: {
-                Text(NSLocalizedString("settings.logo.reset", comment: "Reset to Default"))
-                    .font(.system(size: 12))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 12) {
+                Button(NSLocalizedString("settings.logo.choose", comment: "Choose a PNG file for the custom logo")) {
+                    viewModel.chooseLogo()
+                }
+                Button(NSLocalizedString("settings.logo.reset", comment: "Reset to Default")) {
+                    viewModel.resetToDefault()
+                }
+                .disabled(!viewModel.hasCustomLogo)
             }
-            .padding(.top, 8)
-            .padding(.bottom, 10)
         }
-        .frame(width: 422, height: 334)
+        .padding(20)
+        .frame(minWidth: 380)
+        .fixedSize(horizontal: false, vertical: true)
         .onAppear {
-            viewModel.loadCustomLogo()
+            viewModel.loadCurrentLogo()
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            // Settings is a reused window, so onAppear may not fire on reopen. Refresh and clear stale messages here.
+            guard (notification.object as? NSWindow)?.contentViewController is NSHostingController<SettingsView> else { return }
+            Task { @MainActor in viewModel.loadCurrentLogo() }
+        }
+    }
+
+    private var logoDropTarget: some View {
+        Image(nsImage: viewModel.currentLogo)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(width: 180, height: 180)
+            .background(Color(NSColor.textBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(viewModel.isDragging ? Color.accentColor : Color.gray, lineWidth: 2)
+            )
+            .onDrop(of: [.fileURL], isTargeted: $viewModel.isDragging) { providers in
+                viewModel.handleDrop(providers: providers)
+            }
+            .accessibilityLabel(NSLocalizedString("settings.logo.drop_target", value: "Logo preview", comment: "Accessibility label for the custom logo drop target"))
+            .accessibilityHint(NSLocalizedString("settings.logo.info", comment: "Drag and drop a PNG image (1024x1024 pixels) to customize the macOS logo in the Overview tab."))
     }
 }
 
 // ViewModel for SettingsView
-class SettingsViewModel: ObservableObject {
-    @Published var logoImage: NSImage = NSImage()
+@MainActor
+final class SettingsViewModel: ObservableObject {
+    private static let thumbnailPixelSize = 320
+
+    @Published var currentLogo: NSImage = SettingsViewModel.defaultLogo()
     @Published var statusMessage: String = ""
-    @Published var statusColor: Color = .gray
+    @Published var isError: Bool = false
     @Published var isDragging: Bool = false
-    
-    private let defaults = UserDefaults.standard
-    
-    func loadCustomLogo() {
-        if let logoPath = defaults.string(forKey: CustomLogoConstants.customLogoPathKey),
-           let image = NSImage(contentsOfFile: logoPath) {
-            logoImage = image
+    @Published var hasCustomLogo: Bool = false
+
+    var statusColor: Color {
+        isError ? .red : (hasCustomLogo ? .green : .gray)
+    }
+
+    /// Shows the stored custom logo, or the default OS logo. Clears any previous error.
+    func loadCurrentLogo() {
+        if CustomLogoStore.hasCustomLogo,
+           let image = CustomLogoStore.loadDisplayImage(maxPixelSize: Self.thumbnailPixelSize) {
+            currentLogo = image
+            hasCustomLogo = true
             statusMessage = NSLocalizedString("settings.logo.custom_active", comment: "Custom logo active")
-            statusColor = .green
         } else {
-            // Show default OS logo
-            logoImage = NSImage(named: HCVersion.shared.getOSImageName()) ?? NSImage()
+            currentLogo = Self.defaultLogo()
+            hasCustomLogo = false
             statusMessage = NSLocalizedString("settings.logo.default_active", comment: "Default logo active")
-            statusColor = .gray
         }
+        isError = false
     }
-    
-    func handleDrop(providers: [NSItemProvider]) {
-        guard let provider = providers.first else { return }
-        
-        provider.loadItem(forTypeIdentifier: "public.file-url", options: nil) { [weak self] item, _ in
-            let url: URL?
-            if let fileURL = item as? URL {
-                url = fileURL
-            } else if let data = item as? Data {
-                url = URL(dataRepresentation: data, relativeTo: nil)
-            } else if let path = item as? String {
-                url = URL(string: path) ?? URL(fileURLWithPath: path)
-            } else {
-                url = nil
-            }
 
-            guard let url else {
-                DispatchQueue.main.async {
-                    self?.isDragging = false
+    func chooseLogo() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        handleFileURL(url)
+    }
+
+    /// Returns false only when there is no item to read. Items without a usable file URL show an error.
+    func handleDrop(providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first else { return false }
+        _ = provider.loadObject(ofClass: URL.self) { url, _ in
+            Task { @MainActor in
+                guard let url, url.isFileURL else {
+                    self.showError(NSLocalizedString("settings.logo.error.invalid_image", value: "The file is not a readable image.", comment: "Custom logo could not be decoded"))
+                    return
                 }
-                return
+                self.handleFileURL(url)
             }
-            
-            self?.handleDroppedImage(at: url.path)
         }
+        return true
     }
-    
-    func handleDroppedImage(at path: String) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            
-            // Validate image
-            guard let image = NSImage(contentsOfFile: path) else {
-                self.showError(NSLocalizedString("settings.logo.error.invalid", comment: "Invalid image file"))
-                return
-            }
-            
-            // Check if it's a PNG
-            guard path.lowercased().hasSuffix(".png") else {
-                self.showError(NSLocalizedString("settings.logo.error.not_png", comment: "Image must be in PNG format"))
-                return
-            }
-            
-            // Check dimensions
-            guard let imageRep = image.representations.first else {
-                self.showError(NSLocalizedString("settings.logo.error.no_rep", comment: "Cannot read image dimensions"))
-                return
-            }
-            
-            let width = imageRep.pixelsWide
-            let height = imageRep.pixelsHigh
-            
-            guard width == 1024 && height == 1024 else {
-                self.showError(String(format: NSLocalizedString("settings.logo.error.wrong_size",
-                    comment: "Image must be 1024x1024 pixels. Current size: %dx%d"), width, height))
-                return
-            }
 
-            // Copy into Application Support so the logo survives source moves/deletes.
-            let storedURL = CustomLogoConstants.storedLogoURL
+    /// Validates and stores a dropped or chosen PNG. The file work runs off the main thread.
+    func handleFileURL(_ url: URL) {
+        Task {
             do {
-                try FileManager.default.createDirectory(
-                    at: CustomLogoConstants.supportDirectoryURL,
-                    withIntermediateDirectories: true
-                )
-                if FileManager.default.fileExists(atPath: storedURL.path) {
-                    try FileManager.default.removeItem(at: storedURL)
-                }
-                try FileManager.default.copyItem(atPath: path, toPath: storedURL.path)
+                try await Task.detached(priority: .userInitiated) {
+                    _ = try CustomLogoStore.validateAndSave(from: url)
+                }.value
+                currentLogo = CustomLogoStore.loadDisplayImage(maxPixelSize: 320) ?? Self.defaultLogo()
+                hasCustomLogo = true
+                statusMessage = NSLocalizedString("settings.logo.success", comment: "Custom logo applied successfully")
+                isError = false
+                NotificationCenter.default.post(name: .customLogoDidChange, object: nil)
             } catch {
-                self.showError(NSLocalizedString("settings.logo.error.invalid", comment: "Invalid image file"))
-                return
+                ATHLogger.warning("Custom logo rejected: \(error.localizedDescription)", category: .ui, privateDetail: url.path)
+                showError(error.localizedDescription)
             }
-
-            self.defaults.set(storedURL.path, forKey: CustomLogoConstants.customLogoPathKey)
-
-            // Prefer the stored copy for display so we validate the copy worked.
-            self.logoImage = NSImage(contentsOf: storedURL) ?? image
-            self.statusMessage = NSLocalizedString("settings.logo.success", comment: "Custom logo applied successfully")
-            self.statusColor = .green
-
-            // Post notification to update the Overview tab
-            NotificationCenter.default.post(name: .customLogoDidChange, object: nil)
         }
     }
-    
+
     func resetToDefault() {
-        if let logoPath = defaults.string(forKey: CustomLogoConstants.customLogoPathKey),
-           logoPath == CustomLogoConstants.storedLogoURL.path ||
-            logoPath.hasPrefix(CustomLogoConstants.supportDirectoryURL.path) {
-            try? FileManager.default.removeItem(atPath: logoPath)
-        } else {
-            try? FileManager.default.removeItem(at: CustomLogoConstants.storedLogoURL)
+        do {
+            try CustomLogoStore.reset()
+        } catch {
+            ATHLogger.error("Custom logo reset failed: \(error.localizedDescription)", category: .ui,
+                            privateDetail: CustomLogoConstants.storedLogoURL.path)
+            showError(error.localizedDescription)
+            return
         }
 
-        defaults.removeObject(forKey: CustomLogoConstants.customLogoPathKey)
-        loadCustomLogo()
-
-        // Post notification to update the Overview tab
-        NotificationCenter.default.post(name: .customLogoDidChange, object: nil)
-
+        currentLogo = Self.defaultLogo()
+        hasCustomLogo = false
         statusMessage = NSLocalizedString("settings.logo.reset_success", comment: "Logo reset to default")
-        statusColor = .green
+        isError = false
+        NotificationCenter.default.post(name: .customLogoDidChange, object: nil)
     }
-    
+
     private func showError(_ message: String) {
         statusMessage = message
-        statusColor = .red
-        
-        // Play beep sound for errors
+        isError = true
         NSSound.beep()
+    }
+
+    private static func defaultLogo() -> NSImage {
+        NSImage(named: HCVersion.shared.getOSImageName())
+            ?? NSImage(named: "Unknown")
+            ?? NSImage(named: NSImage.applicationIconName)
+            ?? NSImage(systemSymbolName: "questionmark.square", accessibilityDescription: nil)!
     }
 }
 

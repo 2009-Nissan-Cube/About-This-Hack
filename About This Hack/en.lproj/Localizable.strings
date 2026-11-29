@@ -163,6 +163,8 @@
 "menu.copy_specs" = "Copy System Info";
 "menu.check_updates" = "Check for Updates…";
 "menu.help_support" = "About This Hack Help";
+"menu.github_repo" = "GitHub Repository";
+"menu.github_issues" = "Report an Issue…";
 
 /* Overview */
 "overview.copy" = "Copy";
@@ -209,6 +211,8 @@
 
 /* Custom Logo Picker */
 "settings.logo.choose" = "Choose…";
+"settings.logo.drop_target" = "Custom Logo";
+"settings.logo.error.invalid_image" = "The file is not a readable image.";
 "settings.logo.error.too_large" = "Image file is too large (max %ld MB)";
 "settings.logo.error.save_failed" = "Could not save custom logo";
 

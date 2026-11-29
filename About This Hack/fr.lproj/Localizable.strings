@@ -163,6 +163,8 @@
 "menu.copy_specs" = "Copier les informations système";
 "menu.check_updates" = "Rechercher des mises à jour…";
 "menu.help_support" = "Aide About This Hack";
+"menu.github_repo" = "Dépôt GitHub";
+"menu.github_issues" = "Signaler un problème…";
 
 /* Overview */
 "overview.copy" = "Copier";
@@ -209,6 +211,8 @@
 
 /* Custom Logo Picker */
 "settings.logo.choose" = "Choisir…";
+"settings.logo.drop_target" = "Logo personnalisé";
+"settings.logo.error.invalid_image" = "Le fichier n'est pas une image lisible.";
 "settings.logo.error.too_large" = "Le fichier image est trop volumineux (max %ld Mo)";
 "settings.logo.error.save_failed" = "Impossible d'enregistrer le logo personnalisé";
 
