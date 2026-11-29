@@ -6,12 +6,37 @@ struct StorageView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            content
+            if viewModel.volumes.count > 1 {
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(viewModel.volumes.enumerated()), id: \.element.id) { index, volume in
+                            if index > 0 {
+                                Divider().padding(.horizontal, 28)
+                            }
+                            VolumeRow(
+                                volume: volume,
+                                osName: viewModel.overview.osName,
+                                onManage: index == 0 ? openStorageSettings : nil
+                            )
+                            .padding(.horizontal, 28)
+                            .padding(.vertical, 16)
+                        }
+                    }
+                }
+                .padding(.top, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let volume = viewModel.volumes.first {
+                VolumeRow(
+                    volume: volume,
+                    osName: viewModel.overview.osName,
+                    onManage: openStorageSettings
+                )
+                .padding(.horizontal, 32)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            }
 
-            Button(NSLocalizedString("storage.button.settings", value: "Storage Settings…", comment: ""), action: openStorageSettings)
-                .controlSize(.small)
-                .padding(.top, 10)
+            MainFooter()
+                .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -26,31 +51,6 @@ struct StorageView: View {
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
-        if viewModel.volumes.count > 1 {
-            ScrollView(.vertical, showsIndicators: true) {
-                VStack(spacing: 12) {
-                    ForEach(viewModel.volumes) { volume in
-                        SurfaceCard(padding: 16) {
-                            VolumeCard(volume: volume, osName: viewModel.overview.osName, logoSize: 68)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-        } else {
-            VStack(spacing: 12) {
-                ForEach(viewModel.volumes) { volume in
-                    SurfaceCard(padding: 20) {
-                        VolumeCard(volume: volume, osName: viewModel.overview.osName, logoSize: 88)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
     private func openStorageSettings() {
         openSystemSettingsPane(
             venturaURL: "x-apple.systempreferences:com.apple.settings.Storage",
@@ -60,98 +60,94 @@ struct StorageView: View {
     }
 }
 
-private struct VolumeCard: View {
+/// Classic About This Mac horizontal storage row: drive icon + identity on the left,
+/// availability headline, Manage button, and capacity bar on the right.
+private struct VolumeRow: View {
     let volume: VolumeSnapshot
     let osName: String
-    let logoSize: CGFloat
+    let onManage: (() -> Void)?
 
     var body: some View {
-        HStack(alignment: .center, spacing: 20) {
-            Image(nsImage: storageImage)
-                .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fit)
-                .frame(width: logoSize, height: logoSize)
-                .shadow(color: Color.black.opacity(0.20), radius: 3, x: 0, y: 1)
-                .accessibilityHidden(true)
+        HStack(alignment: .center, spacing: 24) {
+            VStack(spacing: 5) {
+                Image(nsImage: storageImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 76, height: 76)
+                    .shadow(color: Color.black.opacity(0.20), radius: 3, x: 0, y: 1)
+                    .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 10) {
+                Text(volume.name)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(volume.name)
+
+                Text(totalText)
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(width: 112)
+
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(volume.name)
-                        .font(.system(size: 16, weight: .semibold))
+                    Text(capacityHeadline)
+                        .font(.system(size: 12, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .help(volume.name)
 
                     Spacer(minLength: 8)
 
-                    Text("\(mediumText) · \(volume.localizedLocation)")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(Color.primary.opacity(0.06)))
+                    if let onManage {
+                        Button(
+                            NSLocalizedString("storage.button.settings", value: "Storage Settings…", comment: "Storage Settings button"),
+                            action: onManage
+                        )
+                        .controlSize(.small)
+                    }
                 }
 
                 capacityBar
 
-                legend
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(barColor)
+                        .frame(width: 7, height: 7)
+                    Text(String(format: NSLocalizedString("storage.used_format", value: "%@ used", comment: ""), usedText))
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
 
-                SpecTable(rows: rows) { row in
-                    SpecValue(row: row)
-                        .contextMenu { copyMenuItem(row.value) }
+                    Spacer(minLength: 8)
+
+                    Text("\(mediumText) · \(volume.localizedLocation)")
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
+                .font(.system(size: 11))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// Custom capsule bar. Unlike an AppKit ProgressView, it keeps its color when the window is unfocused.
+    /// Rounded macOS-style storage bar that stays vibrant even when the window is unfocused.
     private var capacityBar: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.08))
-                Capsule().fill(barGradient)
-                    .frame(width: proxy.size.width * percentUsed)
-                Capsule().strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color.primary.opacity(0.08))
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(barGradient)
+                    .frame(width: max(proxy.size.width * percentUsed, percentUsed > 0 ? 6 : 0))
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
             }
         }
-        .frame(height: 10)
+        .frame(height: 18)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L("storage.label.capacity", comment: "Storage capacity label"))
         .accessibilityValue("\(Int(round(percentUsed * 100)))%")
-    }
-
-    private var legend: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(barColor)
-                .frame(width: 7, height: 7)
-            Text(String(format: NSLocalizedString("storage.used_format", value: "%@ used", comment: ""), usedText))
-                .foregroundColor(.primary)
-                .lineLimit(1)
-
-            Spacer(minLength: 8)
-
-            Circle()
-                .fill(Color.primary.opacity(0.16))
-                .frame(width: 7, height: 7)
-            Text(availableLegendText)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-        }
-        .font(.system(size: 11))
-    }
-
-    private var rows: [SpecRow] {
-        [
-            SpecRow(id: "kind", title: L("storage.label.kind", comment: "Storage kind label"), value: mediumText),
-            SpecRow(id: "connection", title: L("storage.label.connection", comment: "Storage connection label"),
-                    value: volume.localizedLocation),
-            SpecRow(id: "capacity", title: L("storage.label.capacity", comment: "Storage capacity label"), value: totalText)
-        ]
     }
 
     private var mediumText: String {
@@ -167,10 +163,10 @@ private struct VolumeCard: View {
         return ByteCountFormatter.string(fromByteCount: volume.totalBytes, countStyle: .file)
     }
 
-    private var availableLegendText: String {
+    private var capacityHeadline: String {
         guard volume.totalBytes > 0 else { return "—" }
         let available = ByteCountFormatter.string(fromByteCount: volume.availableBytes, countStyle: .file)
-        return "\(available) \(L("storage.available", comment: "Available storage suffix"))"
+        return String(format: L("storage.capacity_available_format", comment: "Capacity and available space"), totalText, available)
     }
 
     private var usedText: String {
@@ -189,7 +185,7 @@ private struct VolumeCard: View {
     }
 
     private var barGradient: LinearGradient {
-        LinearGradient(colors: [barColor, barColor.opacity(0.82)], startPoint: .leading, endPoint: .trailing)
+        LinearGradient(colors: [barColor, barColor.opacity(0.84)], startPoint: .leading, endPoint: .trailing)
     }
 
     /// Release-specific medium art, falling back to the bare medium, then to the Finder icon.

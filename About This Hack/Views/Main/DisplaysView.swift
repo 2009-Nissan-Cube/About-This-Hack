@@ -7,11 +7,17 @@ struct DisplaysView: View {
     var body: some View {
         VStack(spacing: 0) {
             content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.horizontal, 28)
+                .padding(.top, 20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-            Button(L("displays.button.preferences", comment: "Display Preferences button"), action: openDisplayPreferences)
-                .controlSize(.small)
-                .padding(.top, 10)
+            HStack {
+                Spacer()
+                Button(L("displays.button.preferences", comment: "Display Preferences button"), action: openDisplayPreferences)
+                    .controlSize(.small)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -27,24 +33,20 @@ struct DisplaysView: View {
                 .font(.system(size: 13))
                 .foregroundColor(.secondary)
         } else if displays.count > 3 {
-            // Four or more displays scroll sideways so none are dropped.
             ScrollView(.horizontal, showsIndicators: true) {
                 cardRow(displays)
-                    .frame(maxHeight: .infinity)
+                    .padding(.vertical, 4)
             }
         } else {
             cardRow(displays)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
     private func cardRow(_ displays: [DisplaySnapshot]) -> some View {
-        HStack(alignment: .center, spacing: 16) {
+        let isSingle = displays.count == 1
+        return HStack(alignment: .top, spacing: 28) {
             ForEach(displays) { display in
-                SurfaceCard(padding: 18) {
-                    DisplayCard(display: display, isIMac: viewModel.overview.isIMac, isSingle: displays.count == 1)
-                }
-                .frame(minWidth: displays.count == 1 ? 260 : 155)
+                DisplayCard(display: display, isIMac: viewModel.overview.isIMac, isSingle: isSingle)
             }
         }
     }
@@ -69,69 +71,53 @@ private struct DisplayCard: View {
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
-                .frame(width: artworkSize.width, height: artworkSize.height)
+                .frame(width: isSingle ? 140 : 108, height: isSingle ? 108 : 84)
                 .shadow(color: Color.black.opacity(0.20), radius: 3, x: 0, y: 1)
                 .accessibilityLabel(display.name)
 
-            // The artwork carries the name for VoiceOver, so the text is hidden to avoid reading it twice.
-            Text(display.name)
-                .font(.system(size: 15, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: contentWidth)
-                .accessibilityHidden(true)
-
             VStack(spacing: 3) {
-                Text(verbatim: "\(display.nativeWidth) × \(display.nativeHeight)")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.primary)
+                // The artwork carries the name for VoiceOver, so the text is hidden to avoid reading it twice.
+                Text(display.name)
+                    .font(.system(size: isSingle ? 14 : 13, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .accessibilityHidden(true)
 
-                if !metaLine.isEmpty {
-                    Text(metaLine)
+                Text(verbatim: "\(display.nativeWidth) × \(display.nativeHeight)")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+
+                if let meta = metaLine {
+                    Text(meta)
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }
             }
-            .multilineTextAlignment(.center)
-            .frame(width: contentWidth)
+            .frame(maxWidth: isSingle ? 220 : 150)
         }
-        .help(tooltip)
+        .help(trimmedTooltip(tooltipText))
         .accessibilityElement(children: .combine)
     }
 
-    private var artworkSize: CGSize {
-        isSingle ? CGSize(width: 128, height: 96) : CGSize(width: 104, height: 80)
-    }
-
-    private var contentWidth: CGFloat {
-        isSingle ? 160 : 132
-    }
-
-    /// Refresh rate and diagonal size, joined with a middle dot.
-    private var metaLine: String {
+    private var metaLine: String? {
         var parts: [String] = []
         if let refreshRate = display.refreshRate {
             parts.append(String(format: "%g Hz", refreshRate))
         }
         if let inches = display.diagonalInches {
-            parts.append(String(format: L("display.inch_format", comment: "Diagonal size, such as 27-inch"),
-                                String(format: "%g", (inches * 10).rounded() / 10)))
+            let formatted = String(format: "%g", (inches * 10).rounded() / 10)
+            parts.append(String(format: L("display.inch_format", comment: "Diagonal size, such as 27-inch"), formatted))
         }
-        return parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    private var tooltip: String {
+    private var tooltipText: String {
         var lines: [String] = []
-        if (display.logicalWidth, display.logicalHeight) != (display.nativeWidth, display.nativeHeight) {
-            let looksLike = NSLocalizedString("display.looks_like", value: "Looks like:", comment: "")
-            lines.append("\(looksLike) \(display.logicalWidth) × \(display.logicalHeight)")
+        if display.logicalWidth != display.nativeWidth || display.logicalHeight != display.nativeHeight {
+            lines.append("\(L("display.looks_like", comment: "Logical scaled resolution")) \(display.logicalWidth) × \(display.logicalHeight)")
         }
-        let builtIn = NSLocalizedString("display.built_in", value: "Built-In:", comment: "")
-        let yesNo = display.isBuiltIn
-            ? NSLocalizedString("display.yes", value: "Yes", comment: "")
-            : NSLocalizedString("display.no", value: "No", comment: "")
-        lines.append("\(builtIn) \(yesNo)")
+        let builtInValue = L(display.isBuiltIn ? "display.yes" : "display.no", comment: "Built-in flag")
+        lines.append("\(L("display.built_in", comment: "Built-in display")) \(builtInValue)")
         return lines.joined(separator: "\n")
     }
 

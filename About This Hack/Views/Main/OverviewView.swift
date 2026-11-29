@@ -11,28 +11,37 @@ struct OverviewView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 28) {
+            HStack(alignment: .center, spacing: 30) {
                 logo
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
                     titleBlock
-                    Text(snapshot.macModelTitle)
-                        .font(.system(size: 11, weight: .semibold))
-                        .lineLimit(1)
-                        .help(snapshot.macModelTooltip)
 
-                    SpecTable(rows: specRows) { row in
-                        specValue(row)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(snapshot.macModelTitle)
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .help(snapshot.macModelTooltip)
+
+                        SpecTable(rows: specRows) { row in
+                            specValue(row)
+                        }
                     }
+                    .padding(.top, 14)
 
                     buttons
+                        .padding(.top, 14)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.leading, 48)
+            .padding(.trailing, 24)
+            .padding(.top, 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
             MainFooter()
-                .padding(.top, 8)
+                .padding(.bottom, 12)
         }
     }
 
@@ -47,7 +56,7 @@ struct OverviewView: View {
     }
 
     private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             (Text(snapshot.osPrefix).font(.system(size: 25, weight: .bold))
                 + Text(snapshot.osName.isEmpty ? "" : " \(snapshot.osName)").font(.system(size: 25)))
                 .lineLimit(1)

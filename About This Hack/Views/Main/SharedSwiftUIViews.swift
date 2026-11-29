@@ -58,7 +58,7 @@ struct SpecTable<Value: View>: View {
 
     var body: some View {
         if #available(macOS 13.0, *) {
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 5) {
                 ForEach(rows) { row in
                     GridRow {
                         SpecLabel(title: row.title)
@@ -67,9 +67,9 @@ struct SpecTable<Value: View>: View {
                 }
             }
         } else {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 5) {
                 ForEach(rows) { row in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
                         SpecLabel(title: row.title, width: labelWidth > 0 ? labelWidth : nil)
                         value(row)
                     }

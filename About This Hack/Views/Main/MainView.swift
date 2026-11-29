@@ -25,8 +25,7 @@ struct MainView: View {
     /// No opaque background, so the window's vibrancy and Liquid Glass show through.
     private var mainContent: some View {
         selectedContent
-            .frame(minWidth: 600, maxWidth: .infinity, minHeight: 330, maxHeight: .infinity, alignment: .topLeading)
-            .padding(EdgeInsets(top: 14, leading: 28, bottom: 16, trailing: 28))
+            .frame(minWidth: 580, maxWidth: .infinity, minHeight: 322, maxHeight: .infinity)
     }
 
     /// Sized to its content, so the longest translation ("Almacenamiento") is never truncated.
