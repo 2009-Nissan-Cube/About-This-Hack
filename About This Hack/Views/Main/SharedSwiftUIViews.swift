@@ -117,12 +117,36 @@ struct SpecValue: View {
     }
 }
 
+/// Rounded, subtly tinted container for grouping related content in a tab.
+struct SurfaceCard<Content: View>: View {
+    let padding: CGFloat
+    private let content: () -> Content
+
+    init(padding: CGFloat = 16, @ViewBuilder content: @escaping () -> Content) {
+        self.padding = padding
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .padding(padding)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.primary.opacity(0.035))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
+            )
+    }
+}
+
 struct SectionTitle: View {
     let title: String
 
     var body: some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: 12, weight: .semibold))
             .foregroundColor(.secondary)
     }
 }

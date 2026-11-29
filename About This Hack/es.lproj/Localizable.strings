@@ -177,6 +177,8 @@
 "storage.unknown_connection" = "Desconocido";
 "storage.unknown_medium" = "Unidad";
 "storage.capacity_available_format" = "%@ (%@ disponibles)";
+"storage.button.settings" = "Ajustes de almacenamiento…";
+"storage.used_format" = "%@ usados";
 
 /* Display Details */
 "display.unknown" = "Pantalla desconocida";

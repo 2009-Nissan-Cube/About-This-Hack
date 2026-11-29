@@ -3,14 +3,11 @@ import SwiftUI
 
 struct SupportView: View {
     var body: some View {
-        VStack(spacing: 24) {
-            Text(L("segment.title.support", comment: "Support tab title"))
-                .font(.system(size: 25, weight: .bold))
-
-            HStack(alignment: .top, spacing: 40) {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 16) {
                 supportColumn(
                     title: L("support.section.macos", comment: "macOS Help section"),
-                    buttons: [
+                    links: [
                         (L("support.macos_user_guide", comment: "macOS User Guide"), InitGlobVar.macOSUserGuideURL, "log.browser.opened.macos_user_guide"),
                         (L("support.whats_new", comment: "What's New in macOS"), InitGlobVar.whatsNewInMacOSURL, "log.browser.opened.whats_new"),
                         (L("support.mac_basics", comment: "Mac Basics"), InitGlobVar.MacBasicsURL, "log.browser.opened.mac_basics")
@@ -19,7 +16,7 @@ struct SupportView: View {
 
                 supportColumn(
                     title: L("support.section.hardware", comment: "Hardware Help section"),
-                    buttons: [
+                    links: [
                         (L("support.apple_support", comment: "Apple Support"), InitGlobVar.AppleSupportURL, "log.browser.opened.apple_support"),
                         (L("support.hackintosh_guide", comment: "Hackintosh guide"), InitGlobVar.HackintoshInstallURL, "log.browser.opened.hackintosh"),
                         (L("support.mac_user_guide", comment: "Mac User Guide"), InitGlobVar.MacUserGuideURL, "log.browser.opened.mac_user_guide")
@@ -33,6 +30,7 @@ struct SupportView: View {
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
+                .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -40,34 +38,54 @@ struct SupportView: View {
         }
     }
 
-    private func supportColumn(title: String, buttons: [(String, String, String)]) -> some View {
-        VStack(spacing: 10) {
+    /// Each column takes an equal share of the width, so full-width rows line up across both cards.
+    private func supportColumn(title: String, links: [(String, String, String)]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             SectionTitle(title: title)
+                .padding(.leading, 4)
 
-            ForEach(Array(buttons.enumerated()), id: \.offset) { _, button in
-                SupportLinkButton(title: button.0, urlString: button.1, logKey: button.2)
+            SurfaceCard(padding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(Array(links.enumerated()), id: \.offset) { index, link in
+                        if index > 0 {
+                            Divider().padding(.leading, 14)
+                        }
+                        SupportLinkRow(title: link.0, urlString: link.1, logKey: link.2)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity)
     }
 }
 
-private struct SupportLinkButton: View {
+private struct SupportLinkRow: View {
     let title: String
     let urlString: String
     let logKey: String
+    @State private var isHovered = false
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text(title)
+                    .font(.system(size: 12.5, weight: .medium))
 
-                Image(systemName: "arrow.right.circle.fill")
+                Spacer(minLength: 8)
+
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.secondary)
                     .accessibilityHidden(true)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .background(Color.primary.opacity(isHovered ? 0.05 : 0))
         }
-        .buttonStyle(.bordered)
-        .controlSize(.regular)
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 
     private func open() {

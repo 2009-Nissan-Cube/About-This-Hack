@@ -177,6 +177,8 @@
 "storage.unknown_connection" = "Unknown";
 "storage.unknown_medium" = "Drive";
 "storage.capacity_available_format" = "%@ (%@ available)";
+"storage.button.settings" = "Storage Settings…";
+"storage.used_format" = "%@ used";
 
 /* Display Details */
 "display.unknown" = "Unknown Display";
